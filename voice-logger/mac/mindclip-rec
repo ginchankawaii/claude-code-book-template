@@ -1,0 +1,112 @@
+#!/bin/bash
+# MindClip: Mac のマイクで録音の開始／停止を切り替える。
+#
+# 1回目で録音開始、もう1回で停止。停止すると録音ファイルが inbox に移り、
+# 常駐している `voice-logger watch` が文字起こし → 要約 → Obsidian の日記へ追記する。
+# Mac の「ショートカット」アプリの「シェルスクリプトを実行」から呼ぶ想定（setup.sh 参照）。
+#
+#   mindclip-rec          開始／停止の切り替え
+#   mindclip-rec status   録音中かどうかを表示
+#
+# 録音は Ogg/Opus（途中で落ちても読める形式）で、家の外には一切送らない。
+set -u
+
+BASE="${MINDCLIP_HOME:-$HOME/MindClip}"
+REC="$BASE/recording"
+INBOX="$BASE/inbox"
+FFMPEG="${MINDCLIP_FFMPEG:-__FFMPEG__}"
+# avfoundation の入力。":default" は「システム設定 → サウンド → 入力」で選んでいるマイク。
+# 固定したいときは $BASE/mic に ":1" などを書く（一覧: ffmpeg -f avfoundation -list_devices true -i ""）
+MIC=":default"
+[ -s "$BASE/mic" ] && MIC="$(head -n1 "$BASE/mic")"
+
+PIDF="$REC/.pid"
+NAMEF="$REC/.name"
+
+notify() {
+  /usr/bin/osascript -e "display notification \"$1\" with title \"MindClip\"" >/dev/null 2>&1 || true
+}
+
+# .pid の番号が今も「録音中の ffmpeg」か。再起動後に別のプロセスが同じ番号を
+# 使っていることがあるので、名前まで確かめる（違えば古い .pid として捨てる）
+is_recording() {
+  local pid comm
+  [ -f "$PIDF" ] || return 1
+  pid="$(cat "$PIDF")"
+  comm="$(ps -p "$pid" -o comm= 2>/dev/null || true)"
+  if [ -n "$pid" ] && [ "${comm##*/}" = ffmpeg ]; then
+    return 0
+  fi
+  rm -f "$PIDF" "$NAMEF"
+  return 1
+}
+
+# 録音中のもの以外で recording/ に残っているファイル（前回の異常終了など）を inbox へ回す
+sweep_leftovers() {
+  local current="${1:-}" f
+  for f in "$REC"/*.ogg; do
+    [ -e "$f" ] || continue
+    [ "$(basename "$f")" = "$current" ] && continue
+    if [ -s "$f" ]; then mv -n "$f" "$INBOX/"; else rm -f "$f"; fi
+  done
+}
+
+start() {
+  mkdir -p "$REC" "$INBOX"
+  sweep_leftovers
+  local name
+  name="$(date +%Y%m%d_%H%M%S).ogg"
+  # ショートカットの実行が終わっても録音が続くよう、端末から切り離して起動する
+  nohup "$FFMPEG" -nostdin -hide_banner -loglevel error \
+    -f avfoundation -i "$MIC" \
+    -ac 1 -ar 48000 -c:a libopus -b:a 48k -application voip \
+    "$REC/$name" >"$REC/.log" 2>&1 </dev/null &
+  local pid=$!
+  disown "$pid" 2>/dev/null || true
+  sleep 1
+  if ! kill -0 "$pid" 2>/dev/null; then
+    notify "録音を開始できませんでした（マイクの許可・$REC/.log を確認）"
+    echo "録音を開始できませんでした。$REC/.log:" >&2
+    cat "$REC/.log" >&2
+    return 1
+  fi
+  echo "$pid" >"$PIDF"
+  echo "$name" >"$NAMEF"
+  # 録音中だけスリープ（アイドル）を止める。ffmpeg が終われば caffeinate も終わる
+  nohup /usr/bin/caffeinate -i -w "$pid" >/dev/null 2>&1 </dev/null &
+  disown $! 2>/dev/null || true
+  notify "録音を開始しました"
+  echo "録音開始: $name"
+}
+
+stop() {
+  local pid name i
+  pid="$(cat "$PIDF")"
+  name="$(cat "$NAMEF" 2>/dev/null || true)"
+  # SIGINT で ffmpeg にファイルを閉じさせる
+  kill -INT "$pid" 2>/dev/null
+  for i in $(seq 1 50); do
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 0.2
+  done
+  kill -0 "$pid" 2>/dev/null && kill -KILL "$pid" 2>/dev/null
+  rm -f "$PIDF" "$NAMEF"
+  # 同じディスク内の mv は一瞬で終わるので、watch がコピー途中を掴むことはない
+  if [ -n "$name" ] && [ -s "$REC/$name" ]; then
+    mv -n "$REC/$name" "$INBOX/"
+    notify "録音を停止しました。日記への追記を待っています"
+    echo "録音停止: $name → $INBOX"
+  else
+    notify "録音ファイルが空でした"
+    echo "録音ファイルが空でした" >&2
+  fi
+}
+
+case "${1:-toggle}" in
+  status)
+    if is_recording; then echo "録音中: $(cat "$NAMEF" 2>/dev/null)"; else echo "停止中"; fi ;;
+  toggle)
+    if is_recording; then stop; else start; fi ;;
+  *)
+    echo "使い方: mindclip-rec [toggle|status]" >&2; exit 2 ;;
+esac

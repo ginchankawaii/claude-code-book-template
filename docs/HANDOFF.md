@@ -1,7 +1,7 @@
 # 引き継ぎメモ（MindClip DIY）
 
 新しいセッション（Surface のローカルなど）で作業を続けるときに、最初に読むメモ。
-最終更新: 2026-11-26
+最終更新: 2026-12-02
 
 ## これは何か
 
@@ -14,6 +14,21 @@ Obsidian の日記に追記する装置「MindClip DIY」。
 - ファームウェア: `firmware/`（XIAO ESP32S3 Sense、Arduino）
 - サーバ: `voice-logger/`（Docker。faster-whisper + Ollama）
 - 製作ログ（note 記事の材料）: `docs/build-log.md`
+
+## 方針転換（2026-12-02）— MacBook 単体へ
+
+- **自作の本体（MindClip DIY）は音質が悪く、実用を見送った**（利用者の判断）。ハードの作業は止める。
+- 市販のスマホ貼り付け型レコーダー（Plaud・Soundcore Work など）は、どれも専用アプリ経由で、
+  家のサーバへ Wi-Fi で直接送れない（調査済み）。iPhone 録音＋手動転送は「手作業が嫌」で却下。
+- **新しい形: MacBook で録音し、そのまま Mac の中で文字起こし → 要約 → Obsidian まで自動。**
+  一式は `voice-logger/mac/`（`setup.sh`・録音の切り替え `mindclip-rec`・手順 `README.md`）。
+  Ollama は Mac で直接動かし（GPU を使う）、監視は launchd で常駐、録音ボタンは「ショートカット」アプリ。
+- **Mac 版は Windows で書いただけで、Mac 実機では未検証**（構文チェックのみ）。次の Mac セッションは
+  `voice-logger/mac/README.md` の手順どおり実行し、詰まったところを直す。Mac のチップ・メモリは未確認。
+- Surface 側: 文字起こし・要約のコンテナ（ollama・voice-logger）は 2026-11-27 に `docker compose stop` で停止中。
+  受信口（ingest）だけ動いている。Mac に移るなら ingest も止めてよい。
+
+以下は方針転換前の記録。
 
 ## 今の状態（2026-11-25）
 
