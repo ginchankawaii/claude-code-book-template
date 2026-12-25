@@ -1,0 +1,99 @@
+[
+ [
+  "kloofendal_overcast_puresky",
+  "HDRI",
+  "Kloofendal Overcast (Pure Sky)",
+  "Greg Zaal",
+  [
+   "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/kloofendal_overcast_puresky_2k.hdr"
+  ]
+ ],
+ [
+  "asphalt_02",
+  "texture",
+  "Asphalt 02",
+  "Rob Tuytel",
+  [
+   "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_diff_1k.jpg",
+   "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_rough_1k.jpg",
+   "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_nor_gl_1k.jpg"
+  ]
+ ],
+ [
+  "concrete_wall_008",
+  "texture",
+  "Concrete Wall 008",
+  "Dario Barresi, Charlotte Baglioni",
+  [
+   "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_008/concrete_wall_008_diff_1k.jpg",
+   "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_008/concrete_wall_008_rough_1k.jpg",
+   "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_008/concrete_wall_008_nor_gl_1k.jpg"
+  ]
+ ],
+ [
+  "concrete_floor_worn_001",
+  "texture",
+  "Concrete Floor Worn 001",
+  "Dimitrios Savva, Rico Cilliers",
+  [
+   "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_worn_001/concrete_floor_worn_001_diff_1k.jpg",
+   "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_worn_001/concrete_floor_worn_001_rough_1k.jpg",
+   "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_worn_001/concrete_floor_worn_001_nor_gl_1k.jpg"
+  ]
+ ],
+ [
+  "grey_roof_tiles_02",
+  "texture",
+  "Grey Roof Tiles 02",
+  "Rob Tuytel",
+  [
+   "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grey_roof_tiles_02/grey_roof_tiles_02_diff_1k.jpg",
+   "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grey_roof_tiles_02/grey_roof_tiles_02_rough_1k.jpg",
+   "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grey_roof_tiles_02/grey_roof_tiles_02_nor_gl_1k.jpg"
+  ]
+ ],
+ [
+  "painted_plaster_wall",
+  "texture",
+  "Painted Plaster Wall",
+  "Amal Kumar",
+  [
+   "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/painted_plaster_wall/painted_plaster_wall_diff_1k.jpg",
+   "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/painted_plaster_wall/painted_plaster_wall_rough_1k.jpg",
+   "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/painted_plaster_wall/painted_plaster_wall_nor_gl_1k.jpg"
+  ]
+ ],
+ [
+  "forest_leaves_03",
+  "texture",
+  "Forest Leaves 03",
+  "Rob Tuytel, Dimitrios Savva",
+  [
+   "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forest_leaves_03/forest_leaves_03_diff_1k.jpg",
+   "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forest_leaves_03/forest_leaves_03_rough_1k.jpg",
+   "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forest_leaves_03/forest_leaves_03_nor_gl_1k.jpg"
+  ]
+ ],
+ [
+  "corrugated_iron_02",
+  "texture",
+  "Corrugated Iron 02",
+  "Jenelle van Heerden, Sergej Majboroda",
+  [
+   "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/corrugated_iron_02/corrugated_iron_02_diff_1k.jpg",
+   "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/corrugated_iron_02/corrugated_iron_02_rough_1k.jpg",
+   "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/corrugated_iron_02/corrugated_iron_02_nor_gl_1k.jpg"
+  ]
+ ],
+ [
+  "wood_planks_grey",
+  "texture",
+  "Wood Planks Grey",
+  "Rob Tuytel",
+  [
+   "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_planks_grey/wood_planks_grey_diff_1k.jpg",
+   "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_planks_grey/wood_planks_grey_rough_1k.jpg",
+   "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_planks_grey/wood_planks_grey_nor_gl_1k.jpg"
+  ]
+ ]
+]

@@ -1,0 +1,7 @@
+# regenerable outputs (see README.md)
+blend/
+frames/
+seq/
+preview_frames/
+out/soundtrack.wav
+__pycache__/
