@@ -5,3 +5,5 @@ seq/
 preview_frames/
 out/soundtrack.wav
 __pycache__/
+v2/assets/
+v2/__pycache__/

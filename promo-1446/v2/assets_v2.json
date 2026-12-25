@@ -1,0 +1,375 @@
+{
+ "modular_electricity_poles": {
+  "name": "Modular Electricity Poles",
+  "authors": [
+   "James Ray Cock"
+  ],
+  "res": "2k",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/blend/2k/modular_electricity_poles/modular_electricity_poles_2k.blend",
+  "type": "model"
+ },
+ "covered_car": {
+  "name": "Covered Car",
+  "authors": [
+   "MP"
+  ],
+  "res": "2k",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/blend/2k/covered_car/covered_car_2k.blend",
+  "type": "model"
+ },
+ "exterior_aircon_unit": {
+  "name": "Exterior Aircon Unit",
+  "authors": [
+   "Monsta3D"
+  ],
+  "res": "2k",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/blend/2k/exterior_aircon_unit/exterior_aircon_unit_2k.blend",
+  "type": "model"
+ },
+ "small_lpg_tank": {
+  "name": "Small Lpg Tank",
+  "authors": [
+   "Ulan Cabanilla"
+  ],
+  "res": "1k",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/blend/1k/small_lpg_tank/small_lpg_tank_1k.blend",
+  "type": "model"
+ },
+ "plastic_crate_01": {
+  "name": "Plastic Crate 01",
+  "authors": [
+   "PierreB3D"
+  ],
+  "res": "1k",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/blend/1k/plastic_crate_01/plastic_crate_01_1k.blend",
+  "type": "model"
+ },
+ "plastic_crate_02": {
+  "name": "Plastic Crate 02",
+  "authors": [
+   "Fabi_G"
+  ],
+  "res": "1k",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/blend/1k/plastic_crate_02/plastic_crate_02_1k.blend",
+  "type": "model"
+ },
+ "ocean_buoy": {
+  "name": "Ocean Buoy",
+  "authors": [
+   "Mateusz Sadek"
+  ],
+  "res": "1k",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/blend/1k/ocean_buoy/ocean_buoy_1k.blend",
+  "type": "model"
+ },
+ "water_manhole_cover": {
+  "name": "Water Manhole Cover",
+  "authors": [
+   "Raunox"
+  ],
+  "res": "1k",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/blend/1k/water_manhole_cover/water_manhole_cover_1k.blend",
+  "type": "model"
+ },
+ "utility_box_01": {
+  "name": "Utility Box 01",
+  "authors": [
+   "James Ray Cock"
+  ],
+  "res": "1k",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/blend/1k/utility_box_01/utility_box_01_1k.blend",
+  "type": "model"
+ },
+ "power_box_01": {
+  "name": "Power Box 01",
+  "authors": [
+   "Rico Cilliers",
+   "Yann Kervran"
+  ],
+  "res": "1k",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/blend/1k/power_box_01/power_box_01_1k.blend",
+  "type": "model"
+ },
+ "modular_metal_gutter": {
+  "name": "Modular Metal Gutter",
+  "authors": [
+   "Maxim Domnin"
+  ],
+  "res": "1k",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/blend/1k/modular_metal_gutter/modular_metal_gutter_1k.blend",
+  "type": "model"
+ },
+ "weed_plant_02": {
+  "name": "Weed Plant 02",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "res": "1k",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/blend/1k/weed_plant_02/weed_plant_02_1k.blend",
+  "type": "model"
+ },
+ "grass_medium_01": {
+  "name": "Grass Medium 01",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "res": "1k",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/blend/1k/grass_medium_01/grass_medium_01_1k.blend",
+  "type": "model"
+ },
+ "shrub_03": {
+  "name": "Shrub 03",
+  "authors": [
+   "Rico Cilliers"
+  ],
+  "res": "1k",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/blend/1k/shrub_03/shrub_03_1k.blend",
+  "type": "model"
+ },
+ "fir_sapling_medium": {
+  "name": "Fir Sapling Medium",
+  "authors": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "res": "1k",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/blend/1k/fir_sapling_medium/fir_sapling_medium_1k.blend",
+  "type": "model"
+ },
+ "boombox": {
+  "name": "Boombox",
+  "authors": [
+   "Thomas Paul Mouilleron"
+  ],
+  "res": "2k",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/blend/2k/boombox/boombox_2k.blend",
+  "type": "model"
+ },
+ "potted_plant_04": {
+  "name": "Potted Plant 04",
+  "authors": [
+   "James Ray Cock"
+  ],
+  "res": "1k",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/blend/1k/potted_plant_04/potted_plant_04_1k.blend",
+  "type": "model"
+ },
+ "plastic_broom": {
+  "name": "Plastic Broom",
+  "authors": [
+   "L"
+  ],
+  "res": "1k",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/blend/1k/plastic_broom/plastic_broom_1k.blend",
+  "type": "model"
+ },
+ "metal_trash_can": {
+  "name": "Metal Trash Can",
+  "authors": [
+   "GurJas Studios"
+  ],
+  "res": "1k",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/blend/1k/metal_trash_can/metal_trash_can_1k.blend",
+  "type": "model"
+ },
+ "rollershutter_window_01": {
+  "name": "Rollershutter Window 01",
+  "authors": [
+   "MP"
+  ],
+  "res": "1k",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/blend/1k/rollershutter_window_01/rollershutter_window_01_1k.blend",
+  "type": "model"
+ },
+ "modular_electric_cables": {
+  "name": "Modular Electric Cables",
+  "authors": [
+   "Kuutti Siitonen"
+  ],
+  "res": "1k",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/blend/1k/modular_electric_cables/modular_electric_cables_1k.blend",
+  "type": "model"
+ },
+ "rubber_boots": {
+  "name": "Rubber Boots",
+  "authors": [
+   "L"
+  ],
+  "res": "1k",
+  "url": "https://dl.polyhaven.org/file/ph-assets/Models/blend/1k/rubber_boots/rubber_boots_1k.blend",
+  "type": "model"
+ },
+ "worn_asphalt": {
+  "name": "Worn Asphalt",
+  "authors": [
+   "Amal Kumar"
+  ],
+  "res": "2k",
+  "dims": [
+   2000,
+   2000
+  ],
+  "type": "texture"
+ },
+ "cracked_concrete": {
+  "name": "Cracked Concrete",
+  "authors": [
+   "Dimitrios Savva"
+  ],
+  "res": "2k",
+  "dims": [
+   2000,
+   2000
+  ],
+  "type": "texture"
+ },
+ "concrete_block_wall": {
+  "name": "Concrete Block Wall",
+  "authors": [
+   "Charlotte Baglioni"
+  ],
+  "res": "2k",
+  "dims": [
+   2000,
+   2000
+  ],
+  "type": "texture"
+ },
+ "japanese_cedar_planks": {
+  "name": "Japanese Cedar Planks",
+  "authors": [
+   "Charlotte Baglioni",
+   "Rico Cilliers"
+  ],
+  "res": "2k",
+  "dims": [
+   1130.000114440918,
+   1130.000114440918
+  ],
+  "type": "texture"
+ },
+ "exterior_wall_cladding": {
+  "name": "Exterior Wall Cladding",
+  "authors": [
+   "Charlotte Baglioni"
+  ],
+  "res": "2k",
+  "dims": [
+   2000,
+   2000
+  ],
+  "type": "texture"
+ },
+ "worn_corrugated_iron": {
+  "name": "Worn Corrugated Iron",
+  "authors": [
+   "Jenelle van Heerden",
+   "Dimitrios Savva"
+  ],
+  "res": "2k",
+  "dims": [
+   1799.9995946884155,
+   1799.9995946884155
+  ],
+  "type": "texture"
+ },
+ "grey_roof_tiles_02": {
+  "name": "Grey Roof Tiles 02",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "res": "2k",
+  "dims": [
+   1500,
+   1500
+  ],
+  "type": "texture"
+ },
+ "weathered_plank_siding": {
+  "name": "Weathered Plank Siding",
+  "authors": [
+   "Dimitrios Savva"
+  ],
+  "res": "2k",
+  "dims": [
+   1570.0000524520874,
+   1570.0000524520874
+  ],
+  "type": "texture"
+ },
+ "worn_plaster_wall": {
+  "name": "Worn Plaster Wall",
+  "authors": [
+   "Dimitrios Savva"
+  ],
+  "res": "2k",
+  "dims": [
+   1800.0000715255737,
+   1800.0000715255737
+  ],
+  "type": "texture"
+ },
+ "concrete_pavement": {
+  "name": "Concrete Pavement",
+  "authors": [
+   "Charlotte Baglioni"
+  ],
+  "res": "2k",
+  "dims": [
+   1800.0000715255737,
+   1800.0000715255737
+  ],
+  "type": "texture"
+ },
+ "tatami_mat": {
+  "name": "Tatami Mat",
+  "authors": [
+   "Charlotte Baglioni"
+  ],
+  "res": "2k",
+  "dims": [
+   1800.0000715255737,
+   1800.0000715255737
+  ],
+  "type": "texture"
+ },
+ "japanese_wooden_wall": {
+  "name": "Japanese Wooden Wall",
+  "authors": [
+   "Charlotte Baglioni"
+  ],
+  "res": "2k",
+  "dims": [
+   1820.0000524520874,
+   1820.0000524520874
+  ],
+  "type": "texture"
+ },
+ "concrete_wall_008": {
+  "name": "Concrete Wall 008",
+  "authors": [
+   "Dario Barresi",
+   "Charlotte Baglioni"
+  ],
+  "res": "2k",
+  "dims": [
+   2710.0000381469727,
+   2710.0000381469727
+  ],
+  "type": "texture"
+ },
+ "brown_mud_leaves_01": {
+  "name": "Brown Mud Leaves 01",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "res": "2k",
+  "dims": [
+   1299.9998331069946,
+   1299.9998331069946
+  ],
+  "type": "texture"
+ }
+}
