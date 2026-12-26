@@ -7,3 +7,5 @@ out/soundtrack.wav
 __pycache__/
 v2/assets/
 v2/__pycache__/
+v2/pc_test/*.blend*
+v2/*.zip
