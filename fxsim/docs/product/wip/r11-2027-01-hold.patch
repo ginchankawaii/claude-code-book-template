@@ -1,6 +1,6 @@
 作りかけのパッチ：止まっても、健全な建玉を切らない（脳の印 r11-2027-01）
 
-状態：書きかけ。1回目の独立の点検（5人）のうち、出そろった指摘を直した版。残りの点検と、2回目の点検、所有者の承認はまだ。
+状態：書きかけ。1回目の独立の点検（5人）のうち、出そろった2人（所有者の目、損得）の指摘を直した版。残り3人と、2回目の点検、所有者の承認はまだ。
 当てる先：21baae1（下のファイルがこのコミットと同じなら、それより後の先頭でもよい）
 出す順番：先に ③の2つ（health-mt5-login.patch、deposits-not-profit.patch）。**その2つを当てた後では、このままでは当たらない**
 （app/monitor.py・scripts/run_monitor.py・tests/test_monitor.py の3つが重なる）。③の2つが固まったら、その上に作り直して、もう一度点検する。
@@ -16,9 +16,14 @@
 5. 1回の点検の中で建玉の読みが食い違ったら、建てる・持ち続ける判断は次の点検まで待つ（決済は待たない）。
 健康診断には「見張り」の行が増える（心拍が止まったまま買いの合図が残っているとき、あと何日で決済されるか）。
 
+得るもの（独立の点検役の計算。平均線9通り、2015〜26年、停止は5〜72時間）：
+- 停止が年4〜8回なら、最大の下落が5〜11ポイント浅くなる。同じ下落にそろえると、年＋1.4〜＋2.7ポイント分。年1回しか止まらないなら、約2ポイント。
+- **利益が増える、とは言えない**（年の差は−0.8〜＋0.4。スワップの見方で向きが変わる）。停止の回数は仮定である（記録は、半年で3回）。
 代償：
-- 脳だけが死んで戻らないと、最長5日、トレンドの終わりで決済されない。守りは証券会社の損切りだけになる。
-  期限が週末や休場に当たると、相場が開くまで延びる（いちばん長くて約8日）。
+- **誰も見張っていない状態が続いてよい時間が、約2時間から5日になる。** 脳だけが死んで戻らないと、そのあいだトレンドの終わりで決済されない。守りは証券会社の損切りだけになる。
+  期限が週末や祝日に当たると、相場が開くまで延びる（平均で約5日半、いちばん長くて約8日）。
+  2時間で決済する今の動きと比べると、平均は約0、20回に1回で残高の−4%、100回に1回で−8%。2015〜26年の最悪の5日間は−16%（途中の底は−18%）、1995〜2014年なら約−20%。
+  損切りは建てた時のまま動かない：当たったときの損は、残高の8%が真ん中、10回に1回は28%。
   その埋め合わせとして、所有者が月・水・金の夜にチャートの数字を見る（いちばん長い間隔が3日）。
 - チャートの数字は元気なとき7189〜7199になる。「105以上」という前の目安は使えなくなる。
 - 状態ファイルに損切りの列が無いので、脳は証券会社の側の損切りを直接は見ていない。
@@ -32,19 +37,19 @@
 
 当てた後の SHA-256：
 c5d56a7e056665de03ef0ad3e824900a77f4cfc14bfff0883a1a8eb4b3ec515f  fxsim/app/bridge.py
-df2e8ebdbbe8f53108872aea0b858086b523f7cacb605db01b567dd7fd64ca1f  fxsim/app/monitor.py
-cf345f4cc4ea44bf993fcc0a1b24acb5ec768afdd54a63eb936f18626426d61a  fxsim/docs/AI_TRADER.md
+b160949b08b2aacd1fddd840cc89fcad81e3480ef334acbe64fc299d068c609d  fxsim/app/monitor.py
+4d63617ecc66cc0b48ebe387cf2cd6c14b22b8dcf7ddfb4d4f9b8ac88ca937c9  fxsim/docs/AI_TRADER.md
 a7965cd61c82e4dd629acf46388a27c41bf6f03b90033d4f2db9ec0573f37b3b  fxsim/docs/COVERAGE.md
-3a9a7186ded21585f6a505be0df29f23464b9b1673a38f00fc23e5d58ab25554  fxsim/docs/DOCKER.md
-595983e75e658041ba426456132dc1e27a4bc1c237e57f1e1a583b754864a8e1  fxsim/docs/OVERVIEW.md
+eb671ca7639a165aa7c1372dbba65a0641a230e4760250c4e8fb3739f5d992ae  fxsim/docs/DOCKER.md
+9f0d64dcab692d96c317ef464392e5709a1a6c8a778ec978db5bc5a5ce89c2e8  fxsim/docs/OVERVIEW.md
 6536275bf2f6594703660087525be3a37cc6d486f989593021b27df91deb24c9  fxsim/docs/PRODUCT_PROMPT.md
 a8b97fc34a5405842dd2dc9967a830e0ded37c8eaca8f58c84c5a8b5130a9e73  fxsim/docs/README.md
 6a395b474071f2c55d1460781ecfd93f9b7e2dc5a2f670b64b130f21d8ab959d  fxsim/docs/product/FOR_OWNER.md
 f9b6902c9c1357f461c9f35a8bfea59818eb5e3214d1701b8e672d5b20df8b1e  fxsim/docs/product/guide/BAR_SPEC.md
 b03f2c2e13d3f235f12d54f771ac230f52929f0cb85633371fe6519979e5564f  fxsim/docs/product/guide/EA.md
-60d65e4c4ad69d472fb7f940fafa35499970e946bea2248309c88d2fa0547cc8  fxsim/docs/product/guide/OWNER.md
+6f37d77fda2dc4befb05401a0d525f42fc77202802874399b82cbd5b342c975d  fxsim/docs/product/guide/OWNER.md
 f312a30a2d0ee09b873d9629542d1e9c6e1dfb28625a1d2c1d36757d0a446aa1  fxsim/docs/product/guide/PITFALLS.md
-3bf0acb140265bd72148dc8d111526382e4fe685079e35a56235f18f5e1094a7  fxsim/docs/product/guide/RELEASE.md
+bfb10b445c86d8281c9d88fee039d753a47783a14c1bd1e79f298d12931e7d71  fxsim/docs/product/guide/RELEASE.md
 f301936eac65251dab0675392d5e154e6d440b54cc5abbbb96c6d8ce05b3d20f  fxsim/scripts/run_ai_bridge.py
 c2d25cf550361b7aa0d9a6354fda79b700c4e243b31d0141358ae398a6a4f76f  fxsim/scripts/run_monitor.py
 5ad3a3a7d0cbb3d737e292abaf8e63cd98df95a94f2fb9fda1a7a70265e85b70  fxsim/tests/test_ai_bridge.py
@@ -66,7 +71,7 @@ index e7489c6..d1426e6 100644
  HOLIDAY_EXTRA_H = 24.0
  _SHUT_DAYS = ((12, 25), (1, 1))
 diff --git a/fxsim/app/monitor.py b/fxsim/app/monitor.py
-index 80ef0be..210fb07 100644
+index 80ef0be..22b98bd 100644
 --- a/fxsim/app/monitor.py
 +++ b/fxsim/app/monitor.py
 @@ -187,6 +187,7 @@ def build_report(*, initial_balance: float, equity_values: list[float],
@@ -77,7 +82,7 @@ index 80ef0be..210fb07 100644
                   daily_gap_h: float = 20.0,
                   kind: str = "fx",
                   segment: dict | None = None) -> dict:
-@@ -341,6 +342,16 @@ def build_report(*, initial_balance: float, equity_values: list[float],
+@@ -341,6 +342,17 @@ def build_report(*, initial_balance: float, equity_values: list[float],
      elif blocked_on_lock is None and brain_signal_age_s is None:
          checks.append({"name": "脳稼働", "flag": YELLOW,
                         "msg": "シグナルファイルが読めず脳の生存を判定できません（共有フォルダを確認）"})
@@ -89,12 +94,13 @@ index 80ef0be..210fb07 100644
 +        left = (f"{long_left_s / 86400:.1f}日" if long_left_s >= 86400 else
 +                f"{long_left_s / 3600:.0f}時間" if long_left_s >= 7200 else f"{long_left_s / 60:.0f}分")
 +        checks.append({"name": "見張り", "flag": RED,
-+                       "msg": f"トレンドの終わりを見張れていません。建玉があれば、守りは証券会社の損切り注文だけ。"
++                       "msg": f"トレンドの終わりを見張れていません。建玉があれば、守りは証券会社の損切り注文だけ"
++                              f"（過去の最悪の5日間は、残高の16%の下落）。今日のうちに直す。"
 +                              f"このままだと、あと{left}で期限が切れてEAが決済します"})
  
      # --- bridge liveness (round-6f): a status file the EA stopped writing,
      #     a missing file, or bars the brain refuses all made 執行一致 read
-@@ -355,7 +366,7 @@ def build_report(*, initial_balance: float, equity_values: list[float],
+@@ -355,7 +367,7 @@ def build_report(*, initial_balance: float, equity_values: list[float],
          bridge_stale = True
          checks.append({"name": "EA稼働", "flag": RED,
                         "msg": f"EAのstatusが{ea_status_age_s / 60:.0f}分前で止まっている：EA停止の疑い → "
@@ -103,7 +109,7 @@ index 80ef0be..210fb07 100644
                                f"脳のログに CRITICAL clock があれば時計ズレ → `wsl --shutdown`）"})
      elif ea_status_age_s is not None and ea_status_age_s < -300.0:
          checks.append({"name": "時計", "flag": RED,
-@@ -369,7 +380,7 @@ def build_report(*, initial_balance: float, equity_values: list[float],
+@@ -369,7 +381,7 @@ def build_report(*, initial_balance: float, equity_values: list[float],
          bridge_stale = True
          checks.append({"name": "バー本数", "flag": RED,
                         "msg": f"バーが{bars_count}本（{bars_need}本必要）：脳はこのフィードで判断できず盲目→"
@@ -112,7 +118,7 @@ index 80ef0be..210fb07 100644
                                f"遡る／EAの InpBars≥2500 を確認（docs/AI_TRADER.md）"})
      elif bars_age_h is not None and bars_age_h > (bars_limit_h or MAX_BAR_AGE_H):
          # bars_limit_h: the brain's own limit for THIS feed (longer over a
-@@ -377,7 +388,7 @@ def build_report(*, initial_balance: float, equity_values: list[float],
+@@ -377,7 +389,7 @@ def build_report(*, initial_balance: float, equity_values: list[float],
          bridge_stale = True
          checks.append({"name": "バー鮮度", "flag": RED,
                         "msg": f"バーが{bars_age_h:.0f}時間前で止まっている（>{bars_limit_h or MAX_BAR_AGE_H:.0f}h）：脳はこの"
@@ -121,7 +127,7 @@ index 80ef0be..210fb07 100644
  
      # --- EA build: every fix that lives in the EA exists only if the chart
      #     runs the build the brain's protocol assumes (round-6). ---
-@@ -437,9 +448,13 @@ def build_report(*, initial_balance: float, equity_values: list[float],
+@@ -437,9 +449,13 @@ def build_report(*, initial_balance: float, equity_values: list[float],
              checks.append({"name": "執行一致", "flag": GREEN,
                             "msg": f"システム判断={last_decision}=建玉（一致）{note}"})
          else:
@@ -137,10 +143,10 @@ index 80ef0be..210fb07 100644
      order = {GREEN: 0, YELLOW: 1, RED: 2}
      worst = max((c["flag"] for c in checks), key=lambda f: order[f], default=GREEN)
 diff --git a/fxsim/docs/AI_TRADER.md b/fxsim/docs/AI_TRADER.md
-index 6600716..bb030bc 100644
+index 6600716..e0d795b 100644
 --- a/fxsim/docs/AI_TRADER.md
 +++ b/fxsim/docs/AI_TRADER.md
-@@ -155,6 +155,11 @@ py -3.12 -m scripts.run_monitor --kind stocks
+@@ -155,6 +155,13 @@ py -3.12 -m scripts.run_monitor --kind stocks
    「盲目」状態がグレース（3×poll≒30分）を超えると、意図的にEXP更新を止める**——
    死んだ脳だけでなく「見えていない脳」もEAのフェイルセーフ（期限切れ→自動FLAT）に
    委ねるため。チャート左上に `brain OK` / `!! BRAIN SILENT !!` を常時表示。
@@ -148,11 +154,13 @@ index 6600716..bb030bc 100644
 +  （`--hold-ttl-min`）。約定をまだ見ていない新規の注文、後から付け直した損切りなどは**120分**（`--signal-ttl-min`）。
 +  PCが再起動してMT5がログアウトしたままでも、健全な建玉を2時間で切らないため（`docs/audit/2026-12-22.md`）。
 +  心拍が止まるのは、盲目が30分を超えたとき・脳が止まったとき・脳のロックを失ったとき・判断の処理が毎回失敗するとき。
-+  **どの場合も、最後の心拍から5日間は証券会社の損切りだけが守りで、トレンドの終わりでは決済されない。**
++  **どの場合も、最後の心拍から5日間（週末や祝日に当たると最長で約8日）は証券会社の損切りだけが守りで、トレンドの終わりでは決済されない。**
++  損切りは建てた時のまま動かないので、遠いことがある（当たったときの損は、残高の8%が真ん中、10回に1回は28%）。
++  5日のあいだの下落は、100回に1回で残高の約8%、2015〜26年の最悪で約16%（`docs/research/2026-12-30/RESULTS.md` §7）。
  - **ブローカーSL（Round-4）**：シグナルの `SL <price>` トークンをEAが読み、建玉に
    **実際のSL注文**を付与・維持する。Python停止中も保護が生き、約定もストップ価格
    （ポーリング遅延なし＝バックテスト等価、11年で+3.4pp CAGR相当）。**要EA再コンパイル**。
-@@ -187,8 +192,8 @@ EA側の閉鎖証明はすべてPython転写モデル経由で、**本物のMQL5
+@@ -187,8 +194,8 @@ EA側の閉鎖証明はすべてPython転写モデル経由で、**本物のMQL5
     `EA稼働`／`バー鮮度`／`バー本数`／`時計` の行が出る（＝新計器）ことを確認
     ※Windowsの `py -3.12` で実行すると時計の系がMT5と同じになり、コンテナの時計遅れは見えない
  3. システムがロング中に、MT5の取引タブで建玉に **S/L が付いている**ことを確認
@@ -163,7 +171,7 @@ index 6600716..bb030bc 100644
  5. 監視計器が2パス連続クリーンになるまで、🟢を理由にロットを増やさない
  
  ## Docker死活の運用（実際に死んでいた事例からの教訓）
-@@ -196,5 +201,5 @@ EA側の閉鎖証明はすべてPython転写モデル経由で、**本物のMQL5
+@@ -196,5 +203,5 @@ EA側の閉鎖証明はすべてPython転写モデル経由で、**本物のMQL5
    （Windows Update再起動・WSLのOOM・手動終了）。必ず：
    1. Docker Desktop → Settings → General → **「Start Docker Desktop when you sign in to Windows」をON**
    2. PC再起動後は `docker compose ps` で fx が Up か確認する習慣
@@ -193,7 +201,7 @@ index 0b963bf..5057075 100644
  0b. **I12の残り（Round-9e、軽微・記録のみ）** — 起動時に「空の建玉」を採用したときの再エントリー禁止はDBに残らない。また、判断行に注文IDが無いため、約定の有無を区別できない（DB書き込みとブリッジ書き込みの間のクラッシュで、エントリーが最大1本遅れる）。直すなら、decide_onceで注文IDを先に採番して判断行に記録する。
  0. **Round-9で見つかった最大の乖離（修正済み・要検証）** — 脳はRound-2以来、EAが出す**形成中のH1足**で10分ごとに判断していた（`CopyRates(start=0)`）。確信度ランプが交差直後の約1倍で建て、そのサイズをトレンド中ずっと保持するため、再現では年3〜9%（確定足なら15%）。確定足判断＋「ストップ後は次の確定足まで再エントリーしない」に修正（I12）。**2026年6月以降のライブ実績は旧方式の結果**。経済指標トリガ（events）のI12は未攻撃。
 diff --git a/fxsim/docs/DOCKER.md b/fxsim/docs/DOCKER.md
-index 6c359db..df4dec5 100644
+index 6c359db..ed83b72 100644
 --- a/fxsim/docs/DOCKER.md
 +++ b/fxsim/docs/DOCKER.md
 @@ -67,7 +67,7 @@ docker compose up -d --build
@@ -210,13 +218,13 @@ index 6c359db..df4dec5 100644
      **脳が動いていない**（古いコンテナは消え、新しいコンテナが起動できていない）。その場で Docker Desktop を
      再起動し、`docker compose up -d fx` を実行して、`docker compose ps` で fx が `Up` になるのを確認してから
 -    PCを離れる（`restart fx` ではこの状態から戻らない）。動かないままだと、EAが約2時間で決済する（フェイルセーフ）
-+    PCを離れる（`restart fx` ではこの状態から戻らない）。動かないままだと、トレンドが終わっても決済されず、5日でEAが決済する（フェイルセーフ。損切り注文は証券会社の側に残る。
++    PCを離れる（`restart fx` ではこの状態から戻らない）。動かないままだと、トレンドが終わっても決済されず、5日（週末や祝日に当たると最長で約8日）でEAが決済する（フェイルセーフ。損切り注文は証券会社の側に残る。
 +    r11 より前の脳から上げる更新のときだけは、約2時間）
  - `.env`（APIキー・パスワード）はイメージに入らない（`.dockerignore`。実行時にマウントと `env_file` から読む）。
  
  ## つまづきポイント
 diff --git a/fxsim/docs/OVERVIEW.md b/fxsim/docs/OVERVIEW.md
-index b544b22..cec1a3e 100644
+index b544b22..e0b41e2 100644
 --- a/fxsim/docs/OVERVIEW.md
 +++ b/fxsim/docs/OVERVIEW.md
 @@ -137,7 +137,7 @@ docker compose down                                           # 全停止
@@ -238,7 +246,7 @@ index b544b22..cec1a3e 100644
 -  入り直す（倍率は引き直し）
 +- 再開が遅れて99時間を超えると `bars STALE (... > 99h ...)` → 30分後に `BLIND ... withholding heartbeat` と出て、心拍が止まる。
 +  最後の心拍から5日以内に再開すれば、建玉はそのまま残り、脳は次の点検（10分ほど）から見張りを続ける（それまでは証券会社の損切り注文が守る）。
-+  5日を超えたときだけ、MT5のチャートに `!! BRAIN SILENT !!` が出て、**相場が開いた瞬間にEAが決済する**（窓開けの値段になりうる）。
++  5日を超えたときだけ、MT5のチャートに `!! BRAIN SILENT !!` が出て、**相場が開いた瞬間にEAが決済する**（窓開けの値段になりうる。期限が週末や祝日に当たると、いちばん長くて約8日後）。
 +  その後、脳が次の確定足で入り直す（倍率は引き直し）
  - その場合も**手で決済・買い戻ししない**。STALE行の時刻はMT5サーバー時刻（UTC+2）で表示される
  
@@ -410,7 +418,7 @@ index 0c118c1..7e01dc5 100644
     「回線不通」のままなら、`FOR_OWNER.md` の「週末や休みの間にPCが再起動していたら」の手順に移る。週末のMT5の再起動は R6(e) が禁じている形であり、
     この付け替えの中で起きうる最悪の場合である、と所有者に先に伝える。
 diff --git a/fxsim/docs/product/guide/OWNER.md b/fxsim/docs/product/guide/OWNER.md
-index 2b39d4a..4734326 100644
+index 2b39d4a..56a1e12 100644
 --- a/fxsim/docs/product/guide/OWNER.md
 +++ b/fxsim/docs/product/guide/OWNER.md
 @@ -15,9 +15,9 @@
@@ -434,7 +442,7 @@ index 2b39d4a..4734326 100644
 +B 5日の猶予をやめて、つながった瞬間に決済する形に戻す。健全な建玉でも切られ、買い直すときの大きさが決め直されます。
  練習用の環境で試した結果：○○。
 -誰も見張っていない状態が続いてよい時間（いまは約2時間）は変えません。変える提案をするときは、数字と理由を添えて、あらためてお聞きします。」
-+誰も見張っていない状態が続いてよい時間（いまは5日）は変えません。変える提案をするときは、数字と理由を添えて、あらためてお聞きします。」
++誰も見張っていない状態が続いてよい時間（いまは5日。週末に当たると最長で約8日）は変えません。変える提案をするときは、数字と理由を添えて、あらためてお聞きします。」
  
  **M7の前の文面（点検プログラムの登録）**
  
@@ -469,15 +477,17 @@ index 91259bf..b8730f1 100644
  - こちらからは声をかけられない。「連絡してください」で終わる手順は、返事が来ない場面（利用枠が切れている、月曜の朝6時40分）で所有者を立ち往生させる。返事がないときの既定を書く。
  - 日付の計算は、コードと同じだけ間違える。「平日」は金曜を含む。「月〜木」は休場の前夜（12/24・12/31）を含む。一時停止の期限は、次の月例の更新の日に重なる。機械で検算する。
 diff --git a/fxsim/docs/product/guide/RELEASE.md b/fxsim/docs/product/guide/RELEASE.md
-index 98bf747..3952ec7 100644
+index 98bf747..2c400cd 100644
 --- a/fxsim/docs/product/guide/RELEASE.md
 +++ b/fxsim/docs/product/guide/RELEASE.md
-@@ -115,7 +115,9 @@ M4より前に本番へ届けるもの（M1・M2・前倒しの項目）は、
+@@ -115,7 +115,11 @@ M4より前に本番へ届けるもの（M1・M2・前倒しの項目）は、
     - この形は、**最初のリリースより前に**、リポジトリの複製の上（GitHub Actions のコンテナ）で、失敗する場合（ハッシュの打ち間違い、管理下のファイルが書き換わっている場合）も含めて
       通しで演習し、記録を `evidence/` に残す。
  3. **時間の枠を書く**：「適用から20分で下の確認が揃わなければ戻す。戻して20分で揃わなければ、そのまま連絡する。**PCとMT5は再起動しない。**
 -   脳が動かないままでも、起きるのは『1時間半〜2時間後にEAが建玉を決済する』（設計どおりのフェイルセーフ）までで、損切りの注文はブローカーの側に残っている。」
-+   脳が動かないままでも、建玉は証券会社の側の損切り注文が守り、起きるのは『5日後にEAが建玉を決済する』（設計どおりのフェイルセーフ）までである。」
++   脳が動かないままだと、トレンドが終わっても決済されません。守りは証券会社の側の損切り注文だけで、いまの値段から遠いことがあります
++   （過去11年でいちばん悪い5日間は、残高10万円につき約1万6千円の下落）。5日（週末や祝日に当たると、いちばん長くて約8日）たつと、EAが決済します。
++   ですから、その日のうちに連絡してください。」
 +   **r11 を最初に入れるときだけは「約2時間後」と書く**（そのとき立っている注文は、前の脳が書いた120分の期限のものだから）。
 +   同じメッセージに「前の『105以上』は、もう使わないでください。入れたあとは7180以上、入れる前と戻したあとは109〜119が元気な数字です」と書く。
  4. 所有者の手順には**必ずサービス名**をつける。サービス名なしの `docker compose up -d` と `--build` は、依存を変えるリリース（④）以外では書かない。

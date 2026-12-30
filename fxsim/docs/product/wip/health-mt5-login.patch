@@ -1,46 +1,56 @@
 作りかけのパッチ：MT5がログインしていないことを、健康診断とスマホの画面が名指しする
 
-状態：未承認・独立の点検の前（2026-12-30。自分のテストと、わざと壊す検査12通りは通った）。本番には入れない。年末年始（1/4まで）は出さない。
+状態：書きかけ。独立の点検（1人）の指摘を直した版。もう1つの点検（別の担当）がこれから。
 当てる先：24101ee（下のファイルがこのコミットと同じなら、それより後の先頭でもよい）
-分類：③（表示だけ。脳とEAのファイルは変えない。入金の条件の数え直しも無い）。r11 のパッチとは別のリリースで出す。どちらが先でも当たることは確かめた。
+分類：③（表示だけ。脳とEAのファイルは変えない。入金の条件の数え直しも無い）。r11 のパッチとは別のリリースで、**r11 より先に出す**
+（r11 は、これと deposits-not-profit.patch を当てた後の形に作り直す。いまの r11 のファイルは、この後では当たらない）。
 
 変わる表示：
 - 2026-12-22 は、MT5が20時間ログアウトしたままだったのに、健康診断は「脳の再起動」を案内した。直るのはログインだけである。
-- 残高と純資産が0の行をEAが書き続けているあいだ、いちばん上に🔴「MT5ログイン」を出し、ログインの場所を書く。
-  「稼働鮮度」「脳稼働」「執行一致」の行は、まちがった直し方（脳の再起動・アルゴ取引）を書かず、ログイン待ちと書く。
-- スマホの画面も同じことを先頭に出す。
+- 純資産0・建玉0の行をEAが書き続けているあいだ、いちばん上に🔴「MT5ログイン」を出し、ログインの場所と、いつもの口座に入ることを書く。
+  合図の期限が切れているときは、「つながった直後にEAが決済することがある（故障ではない。手で買い直さない）」も書く。
+  「稼働鮮度」「脳稼働」「執行一致」の行は、ログイン待ちなら、まちがった直し方（脳の再起動・アルゴ取引）を書かない。
+  最後の判断がFLATで心拍が古いときは、脳が本当に止まっている（FLATなら、ログアウト中でも心拍は続く）ので、今までどおりの直し方を書く。
+- 心拍が古いときの直し方に、「MT5にログインし直した直後なら、30分待ってからもう一度」を足す。
+- スマホの画面も同じことを先頭に出す。口座が見えないあいだの「ポジション」は、「なし（待機）」でなく「不明（MT5から見えない）」。
+- diagnose_live は、ログアウト中の残高0円を「0円になったのではありません」と書く。
 - EAの行が止まっている、または読めないときは、何も変わらない（MT5そのものが止まっている）。
 
-確かめていないこと：ログアウト中の状態ファイルに、本当に残高0・純資産0が書かれるか（11/16と12/22の脳のログの形とは合う）。
-違っていた場合は、この行が出ないだけで、今と同じ表示になる。
+確かめていないこと：
+- ログアウト中の状態ファイルに、本当に純資産0・建玉0が書かれるか（11/16と12/22の脳のログの形とは合う）。違っていた場合は、この行が出ないだけで、今と同じ表示になる。
+- MT5を再起動せずに回線だけが切れたとき、EAが最後の数字を書き続けるなら、この行は出ない。**この行が出ないことは、つながっている証拠にならない。** 証拠はMT5の右下の通信量だけ。
 
 適用：git pull の後、健康診断はその場で新しくなる。画面は docker compose restart dashboard。脳（fx）は再起動しない。
 
 当てた後の SHA-256：
-aa4c0ee6bd66dd5e76ef48cf607f585a7b0d85b5be5eccd69a8cfc548a5d83b8  fxsim/app/monitor.py
-958e54f996fcfd2cb4331245ef2cc064200b3316506d23c2df8a15e22bfc9cd7  fxsim/app/server.py
-98b60d01fc7d346c032b86ff1369c83b7736da767dd64cc3fb44712869174553  fxsim/scripts/run_monitor.py
-a46bb63742d17850bf4db51b81ff1fdf079c496bf35225bc39189ddb1d6bffd7  fxsim/tests/test_dashboard_auth.py
-68457e2f5e76f297bce960a415491422c60d9a25287ccf7302c91e6effaa1d0e  fxsim/tests/test_monitor.py
+43beb005c731694628d84e47a01ef615ceda513b421a936844a5911d1afa5b0b  fxsim/app/monitor.py
+b4328484e0df18c74171a5c9a3341b11039a01595e6a6c6cf2818d083c73fe1e  fxsim/app/server.py
+ff5cf297ee536b28b4972c6a06d663d6c58ff611e5d180f5a50dd43d6389b98b  fxsim/app/static/live.html
+131cbd7493812bcb4a8d8ecf638bee6e7be50c3ca68f8cfd0e1d16175d36ada7  fxsim/scripts/diagnose_live.py
+d615b856c1ee405f50c572fd7f50be73b252bd3d9527c4b6a367636197be5959  fxsim/scripts/run_monitor.py
+88654db3c11e7261f73e06473702324dde9f895a902af8158eedcd2b6cb68550  fxsim/tests/test_dashboard_auth.py
+c7679413b133a98dc866f657e5d3cfb7ab5a3ac03df68fde2a5605a6f21c5f5f  fxsim/tests/test_diagnose_live.py
+3d9f90aae76e986cb91c35d49bfd653e15acdb3755235e2c4630212e1e5dac35  fxsim/tests/test_monitor.py
 
 diff --git a/fxsim/app/monitor.py b/fxsim/app/monitor.py
-index 80ef0be..1f80928 100644
+index 80ef0be..ae66b26 100644
 --- a/fxsim/app/monitor.py
 +++ b/fxsim/app/monitor.py
-@@ -170,6 +170,12 @@ def count_position_changes(actions: list[str]) -> int:
+@@ -170,6 +170,13 @@ def count_position_changes(actions: list[str]) -> int:
      return changes
  
  
 +def account_offline(status: dict | None) -> bool:
 +    """MT5 is running but not logged in: the EA exports a row without an account
-+    (balance and equity 0, no position). The brain is blind on such a row."""
-+    return bool(status) and not (status.get("balance") or 0) > 0 and not (status.get("equity") or 0) > 0
++    (equity 0, no position). The brain is blind on such a row. Exactly 0: an
++    account below zero is a logged-in one, and must not be explained away."""
++    return bool(status) and status.get("equity") == 0 and status.get("position_lots") == 0
 +
 +
  def build_report(*, initial_balance: float, equity_values: list[float],
                   span_days: float, actions: list[str],
                   live_position: str | None = None,
-@@ -187,6 +193,7 @@ def build_report(*, initial_balance: float, equity_values: list[float],
+@@ -187,6 +194,7 @@ def build_report(*, initial_balance: float, equity_values: list[float],
                   signal_expired: bool | None = None,
                   last_decision_age_s: float | None = None,
                   blocked_on_lock: str | None = None,
@@ -48,39 +58,58 @@ index 80ef0be..1f80928 100644
                   daily_gap_h: float = 20.0,
                   kind: str = "fx",
                   segment: dict | None = None) -> dict:
-@@ -300,8 +307,23 @@ def build_report(*, initial_balance: float, equity_values: list[float],
+@@ -300,8 +308,30 @@ def build_report(*, initial_balance: float, equity_values: list[float],
      stale_red_d = max(1.0, daily_gap_h * 1.5 / 24.0)     # 1.5 decision cycles
      hb_fresh = (brain_signal_age_s is not None and not blocked_on_lock
                  and brain_signal_age_s <= BRAIN_SIGNAL_STALE_S)
-+    # MT5 logged out (2026-11-16, 2026-12-22): the brain is blind, withholds its
-+    # heartbeat and writes no rows, and every line below then blamed the brain
-+    # and sent the owner to restart it. Only a login cures this, so it is named
-+    # first and the lines that follow from it say so. A row the EA has stopped
-+    # writing says nothing about the login: that is EA稼働.
++    # MT5 logged out (2026-11-16, 2026-12-22): the brain is blind and, over a
++    # LONG, withholds its heartbeat and writes no rows; every line below then
++    # blamed the brain and sent the owner to restart it. Only a login cures
++    # this, so it is named first and the lines that follow from it say so. A row
++    # the EA has stopped writing says nothing about the login: that is EA稼働.
++    # Over a FLAT a living brain keeps its heartbeat fresh while logged out, so
++    # an old one there is a dead brain (`login_wait` is False) and keeps its own
++    # remedy; over a LONG the two cannot be told apart, and the text says so.
 +    mt5_offline = mt5_offline and not status_missing and not (
 +        ea_status_age_s is not None and ea_status_age_s > EA_STATUS_STALE_S)
++    login_wait = mt5_offline and (hb_fresh or not (actions and actions[-1].upper() == "FLAT"))
 +    if mt5_offline:
-+        checks.append({"name": "MT5ログイン", "flag": RED,
-+                       "msg": "MT5が証券会社にログインしていません（残高も建玉も見えない状態）→ MT5の"
-+                              "［ファイル］→［取引口座にログイン］でログインし直す。脳やPCの再起動では直らない。"
-+                              "建玉があれば、損切りと一緒に証券会社の側に残っている"})
++        checks.insert(0, {"name": "MT5ログイン", "flag": RED,
++                          "msg": "MT5が証券会社にログインしていません（残高も建玉も見えない状態）→ MT5の"
++                                 "［ファイル］→［取引口座にログイン］で、いつもの口座（サーバー名に「Live」）に"
++                                 "ログインし直す（6桁のコードを聞かれることがある）。脳やPCの再起動では直らない。"
++                                 "建玉があれば、証券会社の側に残っている"
++                                 + ("が、合図の期限が切れているので、つながった直後にEAが決済することがある"
++                                    "（故障ではない。手で買い直さない）" if signal_expired else "")})
      freshness = None
 -    if staleness_days is not None and staleness_days > stale_red_d and hb_fresh:
-+    if mt5_offline and staleness_days is not None and staleness_days > daily_gap_h / 24.0:
++    if login_wait and staleness_days is not None and staleness_days > daily_gap_h / 24.0:
 +        checks.append({"name": "稼働鮮度", "flag": RED if staleness_days > stale_red_d else YELLOW,
 +                       "msg": f"最終更新が{staleness_days:.1f}日前：MT5のログインを待っている状態"})
 +    elif staleness_days is not None and staleness_days > stale_red_d and hb_fresh:
          # Alive but not deciding (waiting for the EA to execute a FLAT, or
          # blind on a frozen EA). A restart changes neither — the old text sent
          # the owner to restart a healthy brain while the EA ignored its FLAT
-@@ -331,10 +353,12 @@ def build_report(*, initial_balance: float, equity_values: list[float],
+@@ -312,7 +342,8 @@ def build_report(*, initial_balance: float, equity_values: list[float],
+     elif staleness_days is not None and staleness_days > stale_red_d:
+         checks.append({"name": "稼働鮮度", "flag": RED,
+                        "msg": f"最終更新が{staleness_days:.1f}日前：脳（fxコンテナ）が停止している疑い → "
+-                              f"`docker compose ps` / `docker compose logs fx` を確認し `docker compose up -d fx`"})
++                              f"`docker compose ps` / `docker compose logs fx` を確認し `docker compose up -d fx`"
++                              + ("" if mt5_offline else "（MT5にログインし直した直後なら、30分待ってからもう一度）")})
+     elif staleness_days is not None and staleness_days > daily_gap_h / 24.0:
+         checks.append({"name": "稼働鮮度", "flag": YELLOW,
+                        "msg": f"最終更新が{staleness_days:.1f}日前（週末以外なら run_ai_bridge の稼働を確認）"})
+@@ -331,10 +362,14 @@ def build_report(*, initial_balance: float, equity_values: list[float],
                                f"`docker compose restart fx`"})
      elif brain_signal_age_s is not None and brain_signal_age_s > BRAIN_SIGNAL_STALE_S:
          brain_dead = True
-+        remedy = ("：MT5のログインを待っている状態（ログインの後、10分ほどで戻る。脳の再起動では直らない）"
-+                  if mt5_offline else
++        remedy = ("：先にMT5のログイン（脳が動いていれば、そのあと20分ほどで戻る。"
++                  "30分たっても🔴なら、脳も止まっている）"
++                  if login_wait else
 +                  f"（>{BRAIN_SIGNAL_STALE_S / 60:.0f}分）→ `docker compose logs fx` を"
-+                  f"確認し `docker compose restart fx`")
++                  f"確認し `docker compose restart fx`"
++                  + ("" if mt5_offline else "（MT5にログインし直した直後なら、30分待ってからもう一度）"))
          checks.append({"name": "脳稼働", "flag": RED,
 -                       "msg": f"脳の心拍が{brain_signal_age_s / 60:.0f}分前で止まっています "
 -                              f"（>{BRAIN_SIGNAL_STALE_S / 60:.0f}分）→ `docker compose logs fx` を"
@@ -89,7 +118,7 @@ index 80ef0be..1f80928 100644
      elif brain_signal_age_s is not None:
          checks.append({"name": "脳稼働", "flag": GREEN,
                         "msg": f"心拍 {brain_signal_age_s:.0f}秒前"})
-@@ -410,11 +434,11 @@ def build_report(*, initial_balance: float, equity_values: list[float],
+@@ -410,11 +445,11 @@ def build_report(*, initial_balance: float, equity_values: list[float],
          else:
              why = "判断を見送っている。他の🔴と `docker compose logs --tail 50 fx` で理由を確認"
          freshness["msg"] = head + why + "（脳の再起動では直らない）"
@@ -104,7 +133,7 @@ index 80ef0be..1f80928 100644
          checks.append({"name": "執行一致", "flag": YELLOW,
                         "msg": f"判定不能：{why}ため、建玉の一致は凍結した状態との一致にすぎません"})
 diff --git a/fxsim/app/server.py b/fxsim/app/server.py
-index ddc32ab..3ed5c26 100644
+index ddc32ab..c2071d2 100644
 --- a/fxsim/app/server.py
 +++ b/fxsim/app/server.py
 @@ -22,6 +22,7 @@ from .backtest import compute_stats, run_backtest, stats_dict
@@ -115,17 +144,65 @@ index ddc32ab..3ed5c26 100644
  from .providers import get_provider
  
  STATIC_DIR = Path(__file__).parent / "static"
-@@ -313,6 +314,8 @@ def get_live(run_id: int | None = None, kind: str | None = None) -> dict:
+@@ -290,7 +291,9 @@ def get_live(run_id: int | None = None, kind: str | None = None) -> dict:
+     # had been wedged for 68 hours. Judge it the way run_monitor does.
+     health: dict = {"brain_signal_age_s": None, "ea_status_age_s": None,
+                     "status_missing": live is None and is_fx, "healthy": None,
+-                    "why": None}
++                    "why": None,
++                    # no position in the file is not "no position" while MT5 sees no account
++                    "position_unknown": is_fx and (live is None or account_offline(live))}
+     if is_fx:
+         try:
+             from . import bridge as _b
+@@ -313,6 +316,8 @@ def get_live(run_id: int | None = None, kind: str | None = None) -> dict:
              bad.append("EAのstatusが読めません")
          elif ea is not None and ea > bridge_mod.EA_STATUS_STALE_S:
              bad.append(f"EAのstatusが{ea / 60:.0f}分前で停止")
-+        elif account_offline(live):
++        elif ea is not None and account_offline(live):
 +            bad.insert(0, "MT5がログインしていません（PCのMT5でログインし直す）")
          health["healthy"] = not bad
          health["why"] = "／".join(bad) if bad else "稼働中"
  
+diff --git a/fxsim/app/static/live.html b/fxsim/app/static/live.html
+index 2c0a680..7867d3e 100644
+--- a/fxsim/app/static/live.html
++++ b/fxsim/app/static/live.html
+@@ -106,7 +106,7 @@ async function tick(){
+     posCard = card('保有銘柄', n>0?`<span style="font-size:14px">${chips}</span>`:'なし（待機）');
+     lastCard = card('保有数 / 評価額', n+'銘柄 / ¥'+fmt(H.reduce((a,h)=>a+(h.value||0),0)));
+   } else {                // --- FX: position lots + trade count ---
+-    posCard = card('ポジション', pos?`<span class="${pos.side==='LONG'?'pos':'neg'}">${pos.side}</span>`:'なし（待機）');
++    posCard = card('ポジション', pos?`<span class="${pos.side==='LONG'?'pos':'neg'}">${pos.side}</span>`:(h.position_unknown?'不明（MT5から見えない）':'なし（待機）'));
+     lastCard = card('取引数 / 勝率', d.n_trades+' / '+d.win_rate.toFixed(0)+'%');
+   }
+   document.getElementById('cards').innerHTML =
+diff --git a/fxsim/scripts/diagnose_live.py b/fxsim/scripts/diagnose_live.py
+index f14cde1..0a3b4f9 100644
+--- a/fxsim/scripts/diagnose_live.py
++++ b/fxsim/scripts/diagnose_live.py
+@@ -27,7 +27,7 @@ from datetime import datetime, timedelta, timezone
+ from pathlib import Path
+ from typing import Optional
+ 
+-from app import bridge
++from app import bridge, monitor
+ from app.config import settings
+ 
+ # --------------------------------------------------------------------------- #
+@@ -518,7 +518,9 @@ def render_report(data: dict, status: Optional[dict]) -> None:
+           f"{run['granularity']}, model={model or '?'}, 開始 {run['started_at'][:16]})")
+     print(f" 初期残高 {run['initial_balance']:,.0f} 円 | signals(combined) "
+           f"{len(signals)}件 | equity記録 {len(equity)}件")
+-    if status:
++    if monitor.account_offline(status):
++        print(" ブリッジ現況: MT5がログインしていないため、残高も建玉も見えません（0円になったのではありません）")
++    elif status:
+         print(f" ブリッジ現況: 残高 {status.get('balance', 0):,.0f} / 評価 "
+               f"{status.get('equity', 0):,.0f} / 建玉 {status.get('position_lots', 0):.2f} lots")
+     else:
 diff --git a/fxsim/scripts/run_monitor.py b/fxsim/scripts/run_monitor.py
-index f848555..007d0ad 100644
+index f848555..95c443e 100644
 --- a/fxsim/scripts/run_monitor.py
 +++ b/fxsim/scripts/run_monitor.py
 @@ -185,7 +185,7 @@ def _bridge_liveness() -> dict:
@@ -145,37 +222,80 @@ index f848555..007d0ad 100644
      now = datetime.now(timezone.utc).timestamp()
      if st.get("ea_time") is not None:
          out["age_s"] = now - float(st["ea_time"])
+@@ -340,7 +341,7 @@ def main() -> None:
+ 
+     trend_basis = live_pos = None
+     _bars = []
+-    liveness = {"missing": False, "age_s": None, "legacy": False}
++    liveness = {"missing": False, "age_s": None, "legacy": False, "offline": False}
+     brain = {"signal_age_s": None, "expired": None}
+     bars_age = bars_count = bars_need = bars_limit = None
+     if args.kind == "fx":
 @@ -362,7 +363,7 @@ def main() -> None:
          last_ai_binding=_last_ai_binding(rid), ea_build=_ea_build(),
          status_missing=liveness["missing"], ea_status_age_s=liveness["age_s"],
          bars_age_h=bars_age, bars_count=bars_count, bars_need=bars_need,
 -        bars_limit_h=bars_limit,
-+        bars_limit_h=bars_limit, mt5_offline=liveness.get("offline", False),
++        bars_limit_h=bars_limit, mt5_offline=liveness["offline"],
          brain_signal_age_s=brain["signal_age_s"], signal_expired=brain["expired"],
          last_decision_age_s=_last_decision_age_s(rid), blocked_on_lock=_blocked_on_lock(rid),
          kind=args.kind,
 diff --git a/fxsim/tests/test_dashboard_auth.py b/fxsim/tests/test_dashboard_auth.py
-index a116dab..1286852 100644
+index a116dab..c4e1739 100644
 --- a/fxsim/tests/test_dashboard_auth.py
 +++ b/fxsim/tests/test_dashboard_auth.py
-@@ -92,3 +92,12 @@ def test_api_live_reports_stalled_when_the_brain_heartbeat_is_old(monkeypatch, t
-     d = client.get("/api/live?kind=fx").json()
+@@ -89,6 +89,28 @@ def test_api_live_reports_stalled_when_the_brain_heartbeat_is_old(monkeypatch, t
+     monkeypatch.setattr(srv, "_recent_decisions", lambda rid: [])
+     monkeypatch.setattr(srv, "_latest_holdings", lambda rid: [])
+     monkeypatch.setattr(bridge, "read_status", lambda *a, **k: None)
+-    d = client.get("/api/live?kind=fx").json()
++    live = lambda: client.get("/api/live?kind=fx").json()
++    d = live()
      assert d["status"] == "stalled"
      assert d["health"]["healthy"] is False and "脳の心拍" in d["health"]["why"]
++    assert d["health"]["position_unknown"] is True             # no status file: not "no position"
 +    # MT5 running but logged out (2026-12-22): named first, and gone after the login.
 +    row = {"balance": 0.0, "equity": 0.0, "position_lots": 0.0, "ea_time": int(time.time()),
 +           "exec_seq": 1, "build": "r6e-status"}
 +    monkeypatch.setattr(bridge, "read_status", lambda *a, **k: dict(row))
-+    d = client.get("/api/live?kind=fx").json()
++    d = live()
 +    assert d["status"] == "stalled" and d["health"]["why"].startswith("MT5がログインしていません")
 +    assert d["current_equity"] == 272000.0                     # never the 0 of an unseen account
-+    row.update(balance=280_000.0, equity=281_000.0)
-+    assert "ログイン" not in client.get("/api/live?kind=fx").json()["health"]["why"]
++    assert d["health"]["position_unknown"] is True
++    # A row MT5 has stopped writing says nothing about the login, whether its age shows or not.
++    for stopped in ({"ea_time": int(time.time()) - 3 * 3600}, {"ea_time": None}):
++        monkeypatch.setattr(bridge, "read_status", lambda *a, **k: dict(row, **stopped))
++        assert "ログイン" not in live()["health"]["why"]
++    monkeypatch.setattr(bridge, "read_status", lambda *a, **k: dict(row, balance=280_000.0, equity=281_000.0))
++    d = live()
++    assert "ログイン" not in d["health"]["why"] and d["health"]["position_unknown"] is False
++
++
++def test_the_phone_card_does_not_call_an_unseen_position_none():
++    page = (srv.STATIC_DIR / "live.html").read_text(encoding="utf-8")
++    assert "h.position_unknown?'不明（MT5から見えない）':'なし（待機）'" in page
+diff --git a/fxsim/tests/test_diagnose_live.py b/fxsim/tests/test_diagnose_live.py
+index 750641f..7b2091e 100644
+--- a/fxsim/tests/test_diagnose_live.py
++++ b/fxsim/tests/test_diagnose_live.py
+@@ -286,6 +286,12 @@ def test_main_end_to_end_report(synth_db, monkeypatch, capsys):
+     assert "claude-sonnet-4-6" in out
+     assert "-5,600" in out                       # ストップの実測損益
+     assert "バックテスト期待値" in out
++    # MT5がログアウト中の0円は、残高ではない
++    monkeypatch.setattr(bridge, "read_status",
++                        lambda *a, **k: {"balance": 0.0, "equity": 0.0, "position_lots": 0.0})
++    assert D.main([]) == 0
++    seen = capsys.readouterr().out
++    assert "MT5がログインしていないため" in seen and "残高 0 /" not in seen
+     # レポートはDBを変更しない
+     with D._connect_ro(synth_db) as conn:
+         n = conn.execute("SELECT COUNT(*) FROM signals").fetchone()[0]
 diff --git a/fxsim/tests/test_monitor.py b/fxsim/tests/test_monitor.py
-index 9ae04f3..84444c2 100644
+index 9ae04f3..d47fc69 100644
 --- a/fxsim/tests/test_monitor.py
 +++ b/fxsim/tests/test_monitor.py
-@@ -138,6 +138,55 @@ def test_frozen_status_never_yields_a_green_execution_match():
+@@ -138,6 +138,87 @@ def test_frozen_status_never_yields_a_green_execution_match():
      assert r["worst"] == monitor.RED
  
  
@@ -190,9 +310,15 @@ index 9ae04f3..84444c2 100644
 +              bars_count=2500, bars_need=2405, bars_age_h=20.0)
 +    r = _report(**kw, mt5_offline=True, brain_signal_age_s=19 * 3600.0, staleness_days=2.0)
 +    c = _flags(r)
-+    assert c["MT5ログイン"]["flag"] == monitor.RED and "取引口座にログイン" in c["MT5ログイン"]["msg"]
++    login = c["MT5ログイン"]["msg"]
++    assert c["MT5ログイン"]["flag"] == monitor.RED and "取引口座にログイン" in login
++    assert "いつもの口座（サーバー名に「Live」）" in login         # another account would close the real position
++    assert login.endswith("脳やPCの再起動では直らない。建玉があれば、証券会社の側に残っている")
++    # Once the order has expired the EA closes at the login itself: said beforehand.
++    late = _flags(_report(**kw, mt5_offline=True, signal_expired=True))["MT5ログイン"]["msg"]
++    assert late.startswith(login) and "決済することがある（故障ではない。手で買い直さない）" in late
 +    names = [x["name"] for x in r["checks"]]
-+    assert names.index("MT5ログイン") < names.index("稼働鮮度") < names.index("脳稼働")
++    assert names[0] == "MT5ログイン" and names.index("稼働鮮度") < names.index("脳稼働")
 +    for name in ("稼働鮮度", "脳稼働"):
 +        assert c[name]["flag"] == monitor.RED and "ログイン" in c[name]["msg"]
 +    assert c["執行一致"]["flag"] == monitor.YELLOW and "ログインしていない" in c["執行一致"]["msg"]
@@ -202,6 +328,30 @@ index 9ae04f3..84444c2 100644
 +    c = _flags(_report(**kw, mt5_offline=True, brain_signal_age_s=60.0, staleness_days=0.1))
 +    assert c["MT5ログイン"]["flag"] == monitor.RED and c["脳稼働"]["flag"] == monitor.GREEN
 +    assert c["執行一致"]["flag"] == monitor.YELLOW                        # not "執行ズレ" on an unseen book
++
++
++def test_a_brain_that_died_over_a_flat_is_not_called_a_login_wait():
++    """A living brain keeps its heartbeat over a FLAT while MT5 is logged out, so
++    an old one there is a dead brain, and the login does not bring it back."""
++    kw = dict(actions=["LONG", "FLAT"], live_position="FLAT", trend_basis="FLAT", ea_status_age_s=20.0,
++              mt5_offline=True, staleness_days=2.0)
++    c = _flags(_report(**kw, brain_signal_age_s=3 * 3600.0))
++    assert c["MT5ログイン"]["flag"] == monitor.RED
++    assert "docker compose restart fx" in c["脳稼働"]["msg"] and "ログイン" not in c["脳稼働"]["msg"]
++    assert "docker compose up -d fx" in c["稼働鮮度"]["msg"] and "ログイン" not in c["稼働鮮度"]["msg"]
++    c = _flags(_report(**kw, brain_signal_age_s=60.0))                    # alive: it only waits
++    assert c["脳稼働"]["flag"] == monitor.GREEN and "MT5のログインを待っている" in c["稼働鮮度"]["msg"]
++    for days, flag in ((0.5, None), (1.0, monitor.YELLOW), (2.0, monitor.RED)):  # 20 h and 30 h, as ever
++        c = _flags(_report(**dict(kw, staleness_days=days), brain_signal_age_s=60.0))
++        assert c.get("稼働鮮度", {}).get("flag") == flag
++    # Over a LONG the two look the same, so the text claims neither.
++    c = _flags(_report(**dict(kw, actions=["LONG"]), brain_signal_age_s=3 * 3600.0))
++    assert "先にMT5のログイン" in c["脳稼働"]["msg"] and "脳も止まっている" in c["脳稼働"]["msg"]
++    # Right after the login the brain needs its next looks before it speaks again.
++    c = _flags(_report(actions=["LONG"], live_position="LONG", ea_status_age_s=20.0,
++                       brain_signal_age_s=20 * 3600.0, staleness_days=2.0))
++    for name in ("脳稼働", "稼働鮮度"):
++        assert "docker compose" in c[name]["msg"] and "ログインし直した直後なら、30分待って" in c[name]["msg"]
 +
 +
 +def test_the_login_line_needs_a_living_ea_and_changes_nothing_else():
@@ -222,7 +372,9 @@ index 9ae04f3..84444c2 100644
 +    head, now = "balance,equity,position_lots,exec_seq,ea_time,build", int(time.time())
 +    for row, offline in ((f"0.00,0.00,0.000,1794395400,{now},r6e-status", True),
 +                         (f"280000.00,281000.00,0.050,1794395400,{now},r6e-status", False),
-+                         (f"280000.00,0.00,0.000,1794395400,{now},r6e-status", False)):
++                         (f"280000.00,0.00,0.000,1794395400,{now},r6e-status", True),     # last balance kept
++                         (f"-900.00,-900.00,0.000,1794395400,{now},r6e-status", False),   # below zero is logged in
++                         (f"0.00,0.00,0.050,1794395400,{now},r6e-status", False)):        # a visible position too
 +        (tmp_path / M.bridge.STATUS_FILE).write_text(head + "\n" + row + "\n")
 +        assert M._bridge_liveness()["offline"] is offline, row
 +    assert monitor.account_offline(None) is False
@@ -231,7 +383,7 @@ index 9ae04f3..84444c2 100644
  def test_missing_status_is_red_not_silent():
      r = _report(actions=["LONG"], live_position=None, status_missing=True)
      assert any(c["name"] == "EA稼働" and c["flag"] == monitor.RED for c in r["checks"])
-@@ -202,7 +251,7 @@ def test_health_check_judges_a_christmas_closure_by_the_brains_rule(monkeypatch)
+@@ -202,7 +283,7 @@ def test_health_check_judges_a_christmas_closure_by_the_brains_rule(monkeypatch)
          {"time": "2026-06-18T00:00:00+00:00", "equity": 300_000.0},
          {"time": "2026-12-27T22:00:00+00:00", "equity": 280_000.0}])
      for name, val in (("_actions", ["LONG"]), ("_live_position", "LONG"),
@@ -240,11 +392,25 @@ index 9ae04f3..84444c2 100644
                        ("_brain_liveness", {"signal_age_s": 60.0, "expired": False}),
                        ("_last_ai_binding", None), ("_ea_build", "r6e-status"),
                        ("_last_decision_age_s", 3600.0), ("_blocked_on_lock", None),
-@@ -213,6 +262,7 @@ def test_health_check_judges_a_christmas_closure_by_the_brains_rule(monkeypatch)
+@@ -213,7 +294,12 @@ def test_health_check_judges_a_christmas_closure_by_the_brains_rule(monkeypatch)
      with __import__("pytest").raises(_Captured):
          M.main()
      assert seen["bars_limit_h"] == 99.0 and round(seen["bars_age_h"]) == 77
 +    assert seen["mt5_offline"] is True                         # the login line reaches the report
      assert seen["trend_basis"] == "LONG"
++    monkeypatch.setattr(_sys, "argv", ["run_monitor.py", "--kind", "stocks"])
++    with __import__("pytest").raises(_Captured):
++        M.main()
++    assert seen["kind"] == "stocks" and seen["mt5_offline"] is False      # stocks have no MT5
  
  
+ def test_clock_skew_is_named():
+@@ -651,7 +737,7 @@ def test_health_check_prints_the_held_size_and_its_real_multiple(monkeypatch, ca
+     monkeypatch.setattr(M, "_current_entry", lambda rid: {
+         "time": "2026-11-10T17:00:00+00:00", "eff_leverage": 1.08, "lots": 0.01})
+     for name, val in (("_actions", ["LONG"]),
+-                      ("_bridge_liveness", {"missing": False, "age_s": 20.0, "legacy": False}),
++                      ("_bridge_liveness", {"missing": False, "age_s": 20.0, "legacy": False, "offline": False}),
+                       ("_brain_liveness", {"signal_age_s": 60.0, "expired": False}),
+                       ("_last_ai_binding", None), ("_ea_build", "r6e-status"),
+                       ("_last_decision_age_s", 3600.0), ("_blocked_on_lock", None),
