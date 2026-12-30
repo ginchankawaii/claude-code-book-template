@@ -1,0 +1,860 @@
+作りかけのパッチ：入金と出金を、損益に数えない（入金の条件のア）
+
+状態：未承認・独立の点検の前（2026-12-30。自分のテストと、わざと壊す検査28通りは通った）。本番には入れない。年末年始（1/4まで）は出さない。
+当てる先：24101ee に health-mt5-login.patch を当てたもの（下のファイルが同じなら、それより後の先頭でもよい）。**health-mt5-login.patch の後に当てる。** r11 のパッチとは、どちらが先でもよい。
+分類：③（表示と、所有者の控えだけ。脳とEAのファイルは変えない。入金の条件のイ・ウの数え直しも無い）。
+承認：作ることは、所有者が前に「はい」と答えている。PCへ入れるのは、独立の点検のあとに、ほかの更新と同じ日にまとめて頼む。
+
+何が変わるか：
+- 今は、入金が利益に、出金が損に見える。本当は−30%でも、入金があると健康診断は+150%と出して🟢になる。出金のあとは🔴と「レバを下げて」が出うる（docs/product/deposit/RESULTS.md §5）。
+- 所有者が入金・出金の日付と金額を控える。控えは PC の data/cashflows.csv だけに残り、Git には入らない。
+  docker compose run --rm app python -m scripts.record_cash 2027-02-01 50000
+  docker compose run --rm app python -m scripts.record_cash 2027-02-01 -30000
+  （引数なしで一覧、--undo で最後の1行を消す）
+- 健康診断・diagnose_live・スマホの画面（/live）は、控えの分を除いて損益と下落を出す。口座の残高そのものは、実際の数字のまま出す。どれにも「入出金：○回・差し引き ○円」の1行が付く。
+- 控えの無い入出金らしい動き（売買では説明できない残高の動き。2026-12-01 から後だけを見る）があれば、健康診断が🟡「入出金」で、打つコマンドごと知らせる。
+
+試したこと：11年分の再生（平均線9通り・残高28万円と100万円）を、脳と同じ間隔で記録した形にして、まちがった知らせは約7万の区間で0件。残高の3%の入出金は約9割、7%なら95%、20%なら全部に気づいた（控えがあれば、気づくかどうかに関係なく正しく除く）。
+できないこと：控えを忘れ、しかも金額が小さくて同じ時間帯に決済があったときは、気づけない。研究用のシミュレータの画面（/）は直していない。
+
+適用：git pull の後、健康診断と diagnose_live はその場で新しくなる。画面は docker compose restart dashboard。脳（fx）は再起動しない。
+リリースのときに同じコミットで直す文書：docs/product/deposit/RESULTS.md の §1ア と §5。
+
+当てた後の SHA-256：
+195e972bf2492e05bb7fe6162019bb5518bba95faedf147ce34e10556a7ff214  .gitignore
+6b6c729304f8d7dceafe9451558f656f830bf1ea92cf3a4ffbcb46eb0ff1b1c3  fxsim/.gitignore
+8ac10d1710046c969d5892a8715696f44c1a4e1c1a541b99205b61e9be5a153f  fxsim/app/cashflow.py
+890eb9f584e810f31e23ac12c646d14d1e6b8573a3e6e0754bb77e08a8b933fd  fxsim/app/monitor.py
+d2571181b9ec8817bf14f075a09ef0c7cabf6e5b7b0a88c64dc5b71833224237  fxsim/app/server.py
+cf3276956e6cef57bc15a51fb75f8bdc5c3786a84fc58585d6b755623ab92e3b  fxsim/app/static/live.html
+55b91458c1f4aeaf06167055ded13e506b71707caae553c2baab826f326b5b1e  fxsim/scripts/diagnose_live.py
+7304fdc9b4c6499ff1b8e22e9320effdb8f9bdc1a9c8686170db72d5d2fe54d2  fxsim/scripts/record_cash.py
+a065bb34bfc6a15ac8d27891381c47b5b3c1dec076c0f6ec3fd54c62e57d1b01  fxsim/scripts/run_monitor.py
+76fe455645572a9fb2ac42687d5553fec07e9404a8d64d9cd6e8a6d93a6eced9  fxsim/tests/test_cashflow.py
+98b69e6ede689f4f07a7cf205596b60c4c1ed86986fd46fc8986e29375d115b4  fxsim/tests/test_monitor.py
+
+diff --git a/.gitignore b/.gitignore
+index 9db2664..634ae2e 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -12,5 +12,6 @@ package-lock.json
+ # data & secrets
+ fxsim/data/*.db
+ fxsim/data/*.db-journal
++fxsim/data/cashflows.csv*
+ .env
+ *.log
+diff --git a/fxsim/.gitignore b/fxsim/.gitignore
+index 839ae70..bef8a99 100644
+--- a/fxsim/.gitignore
++++ b/fxsim/.gitignore
+@@ -6,6 +6,7 @@ node_modules/
+ package-lock.json
+ data/*.db
+ data/*.db-journal
++data/cashflows.csv*
+ data/*.png
+ .env
+ .pytest_cache/
+diff --git a/fxsim/app/cashflow.py b/fxsim/app/cashflow.py
+new file mode 100644
+index 0000000..e028eb6
+--- /dev/null
++++ b/fxsim/app/cashflow.py
+@@ -0,0 +1,192 @@
++"""Deposits and withdrawals, so that no report counts them as profit or loss.
++
++The owner keeps `cashflows.csv` beside the database (never committed): one line
++per movement, `date,amount` — the JST date and the yen, a withdrawal negative.
++`scripts/record_cash.py` writes it. The brain does not read it, and nothing
++here can place or change an order.
++
++A movement is booked at the first record of the account that shows it, and the
++result is chained on the money that was at work before it:
++
++    growth = (equity now - movement) / equity before
++"""
++from __future__ import annotations
++
++import bisect
++import csv
++import json
++import math
++import os
++from datetime import date, datetime, timedelta, timezone
++from pathlib import Path
++
++JST = timezone(timedelta(hours=9))
++FILE = "cashflows.csv"
++HEADER = ["date", "amount"]
++SHOWS_WITHIN = timedelta(days=4)     # a transfer is in the balance by then (a weekend included)
++CHECK_FROM = datetime(2026, 12, 1, tzinfo=timezone.utc)   # the owner confirmed no movement before it
++UNIT = 100_000.0
++
++
++def path_beside(db_path: str) -> Path:
++    return Path(os.getenv("FXSIM_CASHFLOWS") or Path(db_path).parent / FILE)
++
++
++def _when(t) -> datetime:
++    t = t if isinstance(t, datetime) else datetime.fromisoformat(str(t).replace("Z", "+00:00"))
++    return t if t.tzinfo else t.replace(tzinfo=timezone.utc)
++
++
++def load(path) -> tuple[list[tuple[date, float]], list[str]]:
++    """(movements oldest first, the lines that cannot be read). No file = none."""
++    try:
++        text = Path(path).read_text(encoding="utf-8-sig")
++    except FileNotFoundError:
++        return [], []
++    except (OSError, UnicodeDecodeError) as exc:
++        return [], [f"{Path(path).name}: {exc}"]
++    good, bad = [], []
++    for row in csv.reader(text.splitlines()):
++        cells = [c.strip() for c in row]
++        if not any(cells) or [c.lower() for c in cells[:2]] == HEADER:
++            continue
++        try:
++            day, amount = date.fromisoformat(cells[0]), float(cells[1])
++            if len(cells) > 2 or not math.isfinite(amount) or amount == 0:
++                raise ValueError("not one date and one amount")
++            good.append((day, amount))
++        except (ValueError, IndexError):
++            bad.append(",".join(cells))
++    return sorted(good), bad
++
++
++def book(rows: list[dict], flows: list[tuple[date, float]]):
++    """Find the record that first shows each movement: the balance step nearest
++    to the amount within four days of the date. Returns (yen booked per record,
++    movements the records do not reach yet, movements the balance never showed).
++    A step may hold a closed trade as well, so half the amount is enough to match.
++    The largest are placed first; what is left over is tried as one sum, for
++    movements that share a step."""
++    booked = [0.0] * len(rows)
++    times = [_when(r["time"]) for r in rows]
++
++    def place(day: date, amount: float) -> bool:
++        start = datetime(day.year, day.month, day.day, tzinfo=JST)
++        best = None
++        for k in range(1, len(rows)):
++            if times[k] <= start or times[k - 1] >= start + SHOWS_WITHIN:
++                continue
++            step = float(rows[k]["balance"]) - float(rows[k - 1]["balance"]) - booked[k]
++            miss = abs(step - amount)
++            if miss <= abs(amount) / 2 and (best is None or miss < best[0]):
++                best = (miss, k)
++        if best is not None:
++            booked[best[1]] += amount
++        return best is not None
++
++    left = [f for f in sorted(flows, key=lambda f: -abs(f[1])) if not place(*f)]
++    if len(left) > 1 and place(min(left)[0], sum(a for _, a in left)):
++        left = []
++    reached = times[-1] if times else datetime.min.replace(tzinfo=timezone.utc)
++    waiting = [f for f in left if reached < datetime(f[0].year, f[0].month, f[0].day, tzinfo=JST) + SHOWS_WITHIN]
++    return booked, sorted(waiting), sorted(f for f in left if f not in waiting)
++
++
++def without_flows(rows: list[dict], booked: list[float]) -> list[float]:
++    """The equity with the movements taken out: it starts at the first record and
++    moves only with trading. Without movements it is the equity itself."""
++    if not any(booked):
++        return [float(r["equity"]) for r in rows]
++    out = []
++    for k, r in enumerate(rows):
++        now = float(r["equity"])
++        if k == 0:
++            out.append(now)
++            continue
++        before = float(rows[k - 1]["equity"])
++        out.append(out[-1] * max(0.0, (now - booked[k]) / before) if before > 0 else out[-1])
++    return out
++
++
++def _component(sig: dict) -> dict:
++    raw = sig.get("components")
++    if isinstance(raw, dict):
++        return raw
++    try:
++        raw = json.loads(raw) if raw else {}
++    except (TypeError, ValueError):
++        raw = {}
++    return raw if isinstance(raw, dict) else {}
++
++
++def unrecorded(rows: list[dict], booked: list[float], signals: list[dict]) -> list[tuple[datetime, float]]:
++    """Balance steps that trading cannot explain: a movement nobody wrote down.
++    With no position closed in between, the balance does not move (swap is
++    credited at the close). With one closed, the equity may move by the size
++    held times the price move; three yen more and 2% are allowed for the path."""
++    seen = []
++    for s in signals:
++        if s.get("source", "combined") != "combined":
++            continue
++        c = _component(s)
++        if c.get("trigger") == "blocked-on-lock":
++            continue
++        held = max(float(c.get("position_lots") or 0.0), float(c.get("target_lots") or 0.0))
++        shut = s.get("direction") == 0 and (float(c.get("position_lots") or 0.0) > 0 or c.get("trigger") in (
++            "stop", "external-close", "restart-settle"))
++        seen.append((_when(s["time"]), held, shut))
++    at, slack, out = [t for t, _, _ in seen], timedelta(minutes=5), []
++    for k in range(1, len(rows)):
++        a, b = _when(rows[k - 1]["time"]), _when(rows[k]["time"])
++        if b < CHECK_FROM:
++            continue
++        step = float(rows[k]["balance"]) - float(rows[k - 1]["balance"]) - booked[k]
++        base = max(float(rows[k - 1]["balance"]), 1.0)
++        near = seen[bisect.bisect_left(at, a - slack):bisect.bisect_right(at, b + slack)]
++        if not any(shut for _, _, shut in near):
++            limit, move = max(1000.0, 0.01 * base), step
++        else:
++            lots = max(h for _, h, _ in near)
++            pa, pb = rows[k - 1].get("price"), rows[k].get("price")
++            gap = abs(float(pb) - float(pa)) if pa and pb else 3.0
++            limit = lots * UNIT * (gap + 3.0) + 0.02 * base
++            move = float(rows[k]["equity"]) - float(rows[k - 1]["equity"]) - booked[k]
++        if abs(move) > limit:
++            out.append((b, move))
++    return out
++
++
++def review(rows: list[dict], signals: list[dict], path, live_last: bool = False) -> dict:
++    """Everything a report needs: the clean equity, the count and the sum of the
++    booked movements, and one sentence when the owner's notes need a look.
++    live_last: the last row is the account right now. A stop filled minutes ago
++    is in its balance before the brain has logged it, so it is not questioned."""
++    flows, bad = load(path)
++    booked, waiting, unseen = book(rows, flows)
++    missing = unrecorded(rows[:-1] if live_last else rows, booked, signals)
++    say = []
++    if missing:
++        t, yen = missing[-1]
++        day = t.astimezone(JST).date()
++        say.append(f"{day}までに、売買では説明できない残高の動きが約{yen:+,.0f}円ある。入出金なら控えに足す → "
++                   f"`docker compose run --rm app python -m scripts.record_cash {day} {yen:.0f}`"
++                   f"（日付と金額は、実際のものに直す）。心当たりが無ければ、そのまま知らせてください")
++    if unseen:
++        day, yen = unseen[-1]
++        say.append(f"控えの {day} {yen:+,.0f}円 が、残高の動きに見あたらない（日付か金額の書きまちがい、または別の口座）。"
++                   f"損益には数えていない")
++    if bad:
++        say.append(f"控えに読めない行が{len(bad)}行ある（data/{FILE}）")
++    return {"equity": without_flows(rows, booked), "booked": booked,
++            "n": len(flows) - len(waiting) - len(unseen), "net": sum(booked),
++            "waiting": waiting, "issue": "／".join(say) or None}
++
++
++def summary(r: dict) -> str:
++    """The line every report prints, also when there is nothing to say."""
++    if not r["n"] and not r["waiting"]:
++        return "入出金：0回"
++    line = f"入出金：{r['n']}回・差し引き {r['net']:+,.0f}円（損益には数えていない）"
++    if r["waiting"]:
++        line += f"。まだ残高に出ていない控え {len(r['waiting'])}件"
++    return line
+diff --git a/fxsim/app/monitor.py b/fxsim/app/monitor.py
+index 1f80928..8664946 100644
+--- a/fxsim/app/monitor.py
++++ b/fxsim/app/monitor.py
+@@ -194,6 +194,7 @@ def build_report(*, initial_balance: float, equity_values: list[float],
+                  last_decision_age_s: float | None = None,
+                  blocked_on_lock: str | None = None,
+                  mt5_offline: bool = False,
++                 cash_issue: str | None = None,
+                  daily_gap_h: float = 20.0,
+                  kind: str = "fx",
+                  segment: dict | None = None) -> dict:
+@@ -207,6 +208,11 @@ def build_report(*, initial_balance: float, equity_values: list[float],
+     st = equity_stats(equity_values)
+     years = max(span_days, 0.0) / 365.25
+     checks: list[dict] = []
++    if cash_issue:
++        # The equity values come in with deposits and withdrawals taken out
++        # (app/cashflow.py). When the owner's notes and the balance disagree,
++        # every percentage below may be off, so it is said before them.
++        checks.append({"name": "入出金", "flag": YELLOW, "msg": cash_issue})
+ 
+     # --- data sufficiency ---
+     enough_dd = span_days >= MIN_DAYS_FOR_DD
+diff --git a/fxsim/app/server.py b/fxsim/app/server.py
+index 3ed5c26..ae57c4e 100644
+--- a/fxsim/app/server.py
++++ b/fxsim/app/server.py
+@@ -9,6 +9,7 @@ import os
+ from dataclasses import replace as _dc_replace
+ import secrets
+ import threading
++from datetime import datetime, timezone
+ from pathlib import Path
+ 
+ from fastapi import Depends, FastAPI, HTTPException, status
+@@ -17,7 +18,7 @@ from fastapi.security import HTTPBasic, HTTPBasicCredentials
+ from fastapi.staticfiles import StaticFiles
+ 
+ from . import bridge as bridge_mod
+-from . import db
++from . import cashflow, db
+ from .backtest import compute_stats, run_backtest, stats_dict
+ from .config import settings
+ from .fundamental import get_analyzer
+@@ -285,6 +286,19 @@ def get_live(run_id: int | None = None, kind: str | None = None) -> dict:
+     if open_pos is None and open_db:
+         open_pos = open_db[0]
+ 
++    # Deposits and withdrawals are neither profit nor loss (app/cashflow.py).
++    # The live account is one more record after the last one in the database.
++    clean_eq, cash = cur_eq, None
++    if is_fx and equity:
++        seen = live if live and live.get("equity", 0) > 0 else None
++        rows = equity + ([{"time": datetime.now(timezone.utc), "balance": seen["balance"],
++                           "equity": seen["equity"], "price": None}] if seen else [])
++        cash = cashflow.review(rows, db.load_signals(rid), cashflow.path_beside(settings.db_path),
++                               live_last=bool(seen))
++        if any(cash["booked"]):
++            clean_eq, top = cash["equity"][-1], max(cash["equity"])
++            drawdown = (top - clean_eq) / top * 100 if top else 0.0
++
+     # LIVENESS, not "the run row has no end date" (round-7). The steady-ai run
+     # is never ended, so this said "running" forever — a permanently green dot
+     # on the only instrument the owner can see from a phone, while the brain
+@@ -326,7 +340,8 @@ def get_live(run_id: int | None = None, kind: str | None = None) -> dict:
+         "health": health,
+         "current_equity": cur_eq,
+         "initial_balance": run["initial_balance"] if run else 0,
+-        "return_pct": (cur_eq / run["initial_balance"] - 1) * 100 if run else 0,
++        "return_pct": (clean_eq / run["initial_balance"] - 1) * 100 if run else 0,
++        "cash": {"text": cashflow.summary(cash), "issue": bool(cash["issue"])} if cash else None,
+         "drawdown_pct": drawdown,
+         "base_risk": base_risk,
+         "current_risk": cur_risk,
+diff --git a/fxsim/app/static/live.html b/fxsim/app/static/live.html
+index 2c0a680..3746a1c 100644
+--- a/fxsim/app/static/live.html
++++ b/fxsim/app/static/live.html
+@@ -111,7 +111,8 @@ async function tick(){
+   }
+   document.getElementById('cards').innerHTML =
+     card('現在エクイティ', fmt(d.current_equity)) +
+-    card('損益', pct(d.return_pct), retCls) +
++    card(d.cash ? '損益（入出金を除く）' : '損益', pct(d.return_pct) +
++        (d.cash ? `<div class="muted">${d.cash.text}${d.cash.issue ? '。控えの確認が要る（健康診断を見る）' : ''}</div>` : ''), retCls) +
+     card('ドローダウン', '-'+d.drawdown_pct.toFixed(1)+'%', d.drawdown_pct>10?'neg':'') +
+     card('現在リスク/トレード', (d.current_risk*100).toFixed(2)+'%' +
+         `<div class="riskbar"><div style="width:${riskPctOfBase}%"></div></div>`+
+diff --git a/fxsim/scripts/diagnose_live.py b/fxsim/scripts/diagnose_live.py
+index f14cde1..4c27934 100644
+--- a/fxsim/scripts/diagnose_live.py
++++ b/fxsim/scripts/diagnose_live.py
+@@ -27,7 +27,7 @@ from datetime import datetime, timedelta, timezone
+ from pathlib import Path
+ from typing import Optional
+ 
+-from app import bridge
++from app import bridge, cashflow
+ from app.config import settings
+ 
+ # --------------------------------------------------------------------------- #
+@@ -240,8 +240,8 @@ def build_cycles(signals: list[dict]) -> tuple[list[dict], list[dict]]:
+ def attach_pnl(cycles: list[dict], equity: list[dict]) -> None:
+     """サイクルごとの実現損益を equity の残高差分で帰属(不能なら価格差で概算)。
+ 
+-    残高はポジション決済時にのみ動くので、
+-      実現損益 ≈ (イグジット後の最初の残高) - (エントリー時点の残高)。
++    残高はポジション決済時(と入出金)にのみ動くので、
++      実現損益 ≈ (イグジット後の最初の残高) - (エントリー時点の残高) - (その間の入出金)。
+     ストップ退出は equity 記録を残さないため、次の判断の残高記録を使う。
+     """
+     def bal_at_or_before(dt: datetime) -> Optional[dict]:
+@@ -278,7 +278,8 @@ def attach_pnl(cycles: list[dict], equity: list[dict]) -> None:
+             c["exit_price"] = exit_row.get("price") if exit_row else None
+         after = first_after(c["exit_time"])
+         if after is not None and c["entry_balance"] is not None:
+-            c["pnl"] = float(after["balance"]) - float(c["entry_balance"])
++            moved = sum(e.get("flow", 0.0) for e in equity if entry_row["dt"] < e["dt"] <= after["dt"])
++            c["pnl"] = float(after["balance"]) - float(c["entry_balance"]) - moved
+             c["pnl_method"] = "balance"
+         elif c["entry_price"] and c["exit_price"] and c["lots"]:
+             c["pnl"] = c["lots"] * UNITS_PER_LOT * (float(c["exit_price"]) -
+@@ -370,14 +371,14 @@ def compare_with_backtest(cycles: list[dict], equity: list[dict]) -> dict:
+         out["span_days"] = span_days
+         out["trades_per_month"] = len(closed) / (span_days / 30.44)
+         bal0 = float(equity[0]["balance"])
+-        eq_last = float(equity[-1]["equity"])
++        eq_last = float(equity[-1].get("clean", equity[-1]["equity"]))      # 入出金を除いた純資産
+         out["balance0"] = bal0
+         out["equity_last"] = eq_last
+         out["return_pct"] = (eq_last / bal0 - 1.0) * 100.0 if bal0 > 0 else 0.0
+         peak = 0.0
+         max_dd = 0.0
+         for e in equity:
+-            v = float(e["equity"])
++            v = float(e.get("clean", e["equity"]))
+             peak = max(peak, v)
+             if peak > 0:
+                 max_dd = max(max_dd, (peak - v) / peak)
+@@ -491,7 +492,15 @@ _TRIGGER_JA = {"stop": "ストップ", "ai-veto": "AI拒否", "trend": "トレ
+                "other": "その他", "open": "保有中"}
+ 
+ 
+-def render_report(data: dict, status: Optional[dict]) -> None:
++def take_out_flows(data: dict, path) -> dict:
++    """入出金の控えを読み、各記録に「その時に現れた入出金」と「除いた純資産」を付ける。"""
++    r = cashflow.review(data["equity"], data["signals"], path)
++    for e, flow, clean in zip(data["equity"], r["booked"], r["equity"]):
++        e["flow"], e["clean"] = flow, clean
++    return r
++
++
++def render_report(data: dict, status: Optional[dict], cash: Optional[dict] = None) -> None:
+     run = data["run"]
+     if run is None:
+         print("steady-ai のランがDBに見つかりません。診断対象なし。")
+@@ -523,6 +532,10 @@ def render_report(data: dict, status: Optional[dict]) -> None:
+               f"{status.get('equity', 0):,.0f} / 建玉 {status.get('position_lots', 0):.2f} lots")
+     else:
+         print(" ブリッジ現況: status 読めず (EA未接続 or 共有フォルダ未マウント)")
++    if cash:
++        print(f" {cashflow.summary(cash)}")
++        if cash["issue"]:
++            print(f" [注意] {cash['issue']}")
+     print("=" * W)
+ 
+     # ---- [1] サイクル別損益 ----
+@@ -644,7 +657,7 @@ def main(argv: Optional[list[str]] = None) -> int:
+         status = bridge.read_status()
+     except Exception:
+         status = None
+-    render_report(data, status)
++    render_report(data, status, take_out_flows(data, cashflow.path_beside(db_path)))
+     return 0
+ 
+ 
+diff --git a/fxsim/scripts/record_cash.py b/fxsim/scripts/record_cash.py
+new file mode 100644
+index 0000000..a94a665
+--- /dev/null
++++ b/fxsim/scripts/record_cash.py
+@@ -0,0 +1,67 @@
++"""入金・出金の控えをつける（健康診断・診断・画面が、損益に数えないようにするため）。
++
++  docker compose run --rm app python -m scripts.record_cash                     控えの一覧
++  docker compose run --rm app python -m scripts.record_cash 2027-02-01 50000    入金5万円
++  docker compose run --rm app python -m scripts.record_cash 2027-02-01 -30000   出金3万円
++  docker compose run --rm app python -m scripts.record_cash --undo              いちばん新しい日付の1行を消す
++
++控えは、このPCの data/cashflows.csv だけに残る（Gitには入らない）。売買には一切さわらない。
++"""
++from __future__ import annotations
++
++import argparse
++import os
++import sys
++from datetime import date, datetime
++
++from app import cashflow
++from app.config import settings
++
++
++def _write(path, flows) -> None:
++    path.parent.mkdir(parents=True, exist_ok=True)
++    tmp = path.with_name(path.name + ".tmp")
++    tmp.write_text("date,amount\n" + "".join(f"{d.isoformat()},{a:.0f}\n" for d, a in flows), encoding="utf-8")
++    os.replace(tmp, path)
++
++
++def main(argv: list[str] | None = None) -> int:
++    ap = argparse.ArgumentParser(description="入金・出金の控え")
++    ap.add_argument("day", nargs="?", help="日付（例 2027-02-01）")
++    ap.add_argument("yen", nargs="?", help="金額。入金はそのまま、出金はマイナス")
++    ap.add_argument("--undo", action="store_true", help="いちばん新しい日付の1行を消す")
++    ap.add_argument("--again", action="store_true", help="同じ日・同じ金額をもう1回足す")
++    args = ap.parse_args(argv)
++    path = cashflow.path_beside(os.getenv("FXSIM_DB") or settings.db_path)
++    flows, bad = cashflow.load(path)
++    if bad:
++        print(f"控えに読めない行があります：{bad[-1][:80]}\n{path} をメモ帳で直してから、もう一度実行してください。何も変えていません。")
++        return 1
++    if args.undo:
++        if not flows:
++            print("控えは空です。"); return 0
++        d, a = flows.pop()
++        _write(path, flows)
++        print(f"消しました：{d} {a:+,.0f}円")
++    elif args.day:
++        try:
++            d = date.fromisoformat(args.day)
++            a = float((args.yen or "").replace(",", "").replace("円", ""))
++        except ValueError:
++            print("日付は 2027-02-01、金額は 50000 の形で書いてください（出金は -30000）。何も変えていません。"); return 1
++        today = datetime.now(cashflow.JST).date()
++        if not (date(2026, 6, 1) <= d <= today) or not 1 <= abs(a) < 1e8:
++            print(f"日付は 2026-06-01 から今日（{today}）まで、金額は1円から1億円未満です。何も変えていません。"); return 1
++        if (d, a) in flows and not args.again:
++            print(f"同じ控えがもうあります：{d} {a:+,.0f}円。本当に2回なら、最後に --again をつけてください。何も変えていません。"); return 1
++        _write(path, sorted(flows + [(d, a)]))
++        print(f"控えました：{d} {'入金' if a > 0 else '出金'} {abs(a):,.0f}円")
++    flows, _ = cashflow.load(path)
++    print(f"控え {len(flows)}件・差し引き {sum(a for _, a in flows):+,.0f}円")
++    for d, a in flows:
++        print(f"  {d}  {a:+,.0f}円")
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/fxsim/scripts/run_monitor.py b/fxsim/scripts/run_monitor.py
+index 007d0ad..61aabf5 100644
+--- a/fxsim/scripts/run_monitor.py
++++ b/fxsim/scripts/run_monitor.py
+@@ -17,9 +17,9 @@ import argparse
+ import json
+ from datetime import datetime, timezone
+ 
+-from app import bridge, db, monitor
++from app import bridge, cashflow, db, monitor
+ from scripts.run_ai_bridge import LOCK_WAIT_LOG_EVERY_S, LOCK_WAIT_TICK_S
+-from app.config import Settings
++from app.config import Settings, settings
+ from app.indicators import candles_to_df, enrich
+ from app.providers.csv import load_csv_file
+ from app.strategies.trend import TrendRegimeStrategy
+@@ -334,6 +334,13 @@ def main() -> None:
+     if len(equity) < 2:
+         print(f"[monitor] run #{rid}: エクイティ記録が少なすぎます（判断にはもう少し稼働が必要）。"); return
+ 
++    actual_eq = equity[-1]["equity"]
++    cash = None
++    if args.kind == "fx":
++        # Deposits and withdrawals are neither profit nor loss: from here on the
++        # equity is the one that only trading moved.
++        cash = cashflow.review(equity, db.load_signals(rid), cashflow.path_beside(settings.db_path))
++        equity = [{**e, "equity": v} for e, v in zip(equity, cash["equity"])]
+     eq_vals = [e["equity"] for e in equity]
+     span = monitor.span_days_between(equity[0]["time"], equity[-1]["time"])
+     staleness = monitor.span_days_between(equity[-1]["time"], datetime.now(timezone.utc))
+@@ -364,16 +371,19 @@ def main() -> None:
+         status_missing=liveness["missing"], ea_status_age_s=liveness["age_s"],
+         bars_age_h=bars_age, bars_count=bars_count, bars_need=bars_need,
+         bars_limit_h=bars_limit, mt5_offline=liveness.get("offline", False),
++        cash_issue=cash["issue"] if cash else None,
+         brain_signal_age_s=brain["signal_age_s"], signal_expired=brain["expired"],
+         last_decision_age_s=_last_decision_age_s(rid), blocked_on_lock=_blocked_on_lock(rid),
+         kind=args.kind,
+         segment=_closed_bar_segment(rid, equity) if args.kind == "fx" else None)
+ 
+-    bal0 = rep["initial_balance"]; eq = rep["current_equity"]; s = rep["stats"]
++    bal0 = rep["initial_balance"]; s = rep["stats"]
+     print("=" * 60)
+     print(f" PDCA健康診断  run #{rid} · {run['instrument']} {run['granularity']}")
+     print("=" * 60)
+-    print(f" 稼働 {span:.0f}日 ｜ 初期 ¥{bal0:,.0f} → 現在 ¥{eq:,.0f} ({s['return_pct']:+.1f}%)")
++    print(f" 稼働 {span:.0f}日 ｜ 初期 ¥{bal0:,.0f} → 現在 ¥{actual_eq:,.0f} ({s['return_pct']:+.1f}%)")
++    if cash:
++        print(f" {cashflow.summary(cash)}")
+     print(f" 現在DD {s['cur_dd_pct']:.1f}% ｜ 期間中最大DD {s['max_dd_pct']:.1f}%")
+     held = _current_entry(rid) if (args.kind == "fx" and live_pos == "LONG") else None
+     if held and held.get("eff_leverage") is not None:
+diff --git a/fxsim/tests/test_cashflow.py b/fxsim/tests/test_cashflow.py
+new file mode 100644
+index 0000000..6e4620c
+--- /dev/null
++++ b/fxsim/tests/test_cashflow.py
+@@ -0,0 +1,268 @@
++"""Deposits and withdrawals are neither profit nor loss (docs/product/deposit/RESULTS.md, condition ア)."""
++import json
++import sys
++from datetime import date, datetime, timedelta, timezone
++
++import pytest
++
++from app import bridge, cashflow, db
++from scripts import diagnose_live, record_cash, run_monitor
++
++T0 = datetime(2027, 2, 1, 0, 0, tzinfo=timezone.utc)          # 09:00 JST
++DAY = date(2027, 2, 1)
++
++
++def rows(*spec):
++    """(hours, balance, equity[, price])"""
++    return [{"time": (T0 + timedelta(hours=s[0])).isoformat(), "balance": float(s[1]), "equity": float(s[2]),
++             "price": s[3] if len(s) > 3 else 160.0} for s in spec]
++
++
++def sig(h, direction, *, pos=0.0, lots=0.0, trigger="daily"):
++    return {"source": "combined", "time": (T0 + timedelta(hours=h)).isoformat(), "direction": direction, "reason": "x",
++            "components": json.dumps({"action": "LONG" if direction else "FLAT", "trigger": trigger,
++                                      "position_lots": pos, "target_lots": lots})}
++
++
++def clean(r, flows):
++    booked, waiting, unseen = cashflow.book(r, flows)
++    return cashflow.without_flows(r, booked), booked, waiting, unseen
++
++
++def test_a_deposit_is_not_a_profit_and_a_withdrawal_is_not_a_loss():
++    r = rows((0, 300_000, 300_000), (20, 1_000_000, 1_000_000), (40, 900_000, 900_000))
++    eq, booked, waiting, unseen = clean(r, [(DAY, 700_000.0)])
++    assert eq == pytest.approx([300_000, 300_000, 270_000])            # -10% on the money at work, not +200%
++    assert booked == [0.0, 700_000.0, 0.0] and not waiting and not unseen
++    r = rows((0, 1_000_000, 1_000_000), (20, 600_000, 600_000), (40, 600_000, 600_000))
++    assert clean(r, [(DAY, -400_000.0)])[0] == pytest.approx([1_000_000] * 3)
++    r = rows((0, 300_000, 290_000), (20, 300_000, 310_000))
++    assert clean(r, [])[0] == [290_000.0, 310_000.0]                    # no notes: the equity itself
++
++
++def test_a_deposit_in_the_same_step_as_a_closed_trade():
++    r = rows((0, 300_000, 305_000), (20, 390_000, 390_000), (40, 390_000, 390_000))   # +100,000 and a -10,000 trade
++    eq, booked, *_ = clean(r, [(DAY, 100_000.0)])
++    assert booked[1] == 100_000.0 and eq[1] == pytest.approx(305_000 * 290_000 / 305_000)
++
++
++def test_the_step_is_found_by_the_amount_not_only_by_the_date():
++    r = rows((0, 300_000, 300_000), (10, 297_000, 297_000), (30, 297_000, 297_000), (50, 347_000, 347_000))
++    assert clean(r, [(DAY, 50_000.0)])[1] == [0, 0, 0, 50_000.0]        # the transfer took two days
++    # two notes in one step, on one day and on two days; two notes in two steps
++    r = rows((0, 300_000, 300_000), (30, 380_000, 380_000))
++    assert clean(r, [(DAY, 30_000.0), (DAY, 50_000.0)])[1:] == ([0, 80_000.0], [], [])
++    assert clean(r, [(DAY, 30_000.0), (date(2027, 2, 2), 50_000.0)])[1:] == ([0, 80_000.0], [], [])
++    r = rows((0, 300_000, 300_000), (3, 330_000, 330_000), (30, 380_000, 380_000))
++    assert clean(r, [(DAY, 30_000.0), (DAY, 50_000.0)])[1:] == ([0, 30_000.0, 50_000.0], [], [])
++
++
++def test_only_the_days_after_the_date_can_hold_the_movement():
++    r = rows((-40, 300_000, 300_000), (-20, 350_000, 350_000), (30, 400_000, 400_000))   # a win the day before
++    assert clean(r, [(DAY, 50_000.0)])[1] == [0, 0, 50_000.0]
++    r = rows((0, 300_000, 300_000), (20, 300_000, 300_000), (110, 300_000, 300_000), (240, 350_000, 350_000))
++    assert clean(r, [(DAY, 50_000.0)])[1:] == ([0] * 4, [], [(DAY, 50_000.0)])           # ten days later: not this one
++    r = rows((-10, 300_000, 300_000), (-3, 350_000, 350_000), (20, 350_000, 350_000))    # 06:00 JST is still that day
++    assert clean(r, [(DAY, 50_000.0)])[1] == [0, 50_000.0, 0]
++    r = rows((0, 300_000, 300_000), (20, 360_000, 360_000))                              # the small one is found last
++    assert clean(r, [(DAY, 10_000.0), (DAY, 50_000.0)])[1:] == ([0, 60_000.0], [], [])
++    assert clean(rows((0, 0, 0), (20, 50_000, 50_000)), [(DAY, 50_000.0)])[0] == [0, 0]  # an empty account
++
++
++def test_a_note_the_balance_never_shows_is_not_booked():
++    r = rows((0, 300_000, 300_000), (20, 300_000, 300_000))
++    assert clean(r, [(DAY, 50_000.0)])[1:] == ([0, 0], [(DAY, 50_000.0)], [])         # not yet
++    r = rows((0, 300_000, 300_000), (20, 300_000, 300_000), (120, 300_000, 300_000))
++    assert clean(r, [(DAY, 50_000.0)])[1:] == ([0, 0, 0], [], [(DAY, 50_000.0)])      # wrong date or account
++    assert cashflow.book([], [(DAY, 1.0)]) == ([], [(DAY, 1.0)], [])
++
++
++def test_a_movement_without_a_note_is_pointed_out_and_trading_is_not():
++    held = [sig(-20, 1, lots=0.05), sig(0, 1, pos=0.05, lots=0.05), sig(20, 1, pos=0.05, lots=0.05)]
++    r = rows((0, 280_000, 285_000, 160.0), (20, 330_000, 340_000, 161.0))
++    (when, yen), = cashflow.unrecorded(r, [0, 0], held)
++    assert yen == 50_000 and when == T0 + timedelta(hours=20)
++    assert cashflow.unrecorded(r, [0, 50_000.0], held) == []                          # noted
++    # a stop, a trend exit and the brain's own late row are trading
++    r = rows((0, 280_000, 285_000, 160.0), (20, 262_500, 262_500, 157.5))
++    assert cashflow.unrecorded(r, [0, 0], held[:2] + [sig(9, 0, pos=0.0, trigger="external-close")]) == []
++    assert cashflow.unrecorded(r, [0, 0], [sig(0, 0, pos=0.05)]) == []
++    # the same step while flat is not
++    assert cashflow.unrecorded(r, [0, 0], [sig(0, 0), sig(20, 0)])[0][1] == -17_500
++    # hidden inside a step that also closed a trade, when it is too large for the trade
++    r = rows((0, 280_000, 285_000, 160.0), (20, 380_000, 380_000, 160.5))
++    assert cashflow.unrecorded(r, [0, 0], [sig(0, 0, pos=0.05)])[0][1] == 95_000
++    # nothing before the owner's confirmation is questioned
++    old = [{**x, "time": x["time"].replace("2027-02", "2026-11")} for x in rows((0, 1, 1), (20, 90_000, 90_000))]
++    assert cashflow.unrecorded(old, [0, 0], []) == []
++
++
++def test_the_notes_file(tmp_path):
++    p = tmp_path / "cashflows.csv"
++    assert cashflow.load(p) == ([], [])
++    p.write_text("\ufeffdate,amount\n2027-03-01,-30000\n\n2027-02-01, 50000\n", encoding="utf-8")
++    assert cashflow.load(p) == ([(DAY, 50_000.0), (date(2027, 3, 1), -30_000.0)], [])
++    p.write_text("2027-02-01,50,000\n2027/02/01,5\n2027-02-01,nan\n2027-02-01,0\n2027-02-01\n", encoding="utf-8")
++    good, bad = cashflow.load(p)
++    assert good == [] and len(bad) == 5
++    p.write_bytes("2027-02-01,5万".encode("cp932"))
++    assert cashflow.load(p)[0] == [] and cashflow.load(p)[1]
++
++
++def test_the_command_writes_what_the_reports_read(tmp_path, monkeypatch, capsys):
++    monkeypatch.setenv("FXSIM_DB", str(tmp_path / "live.db"))
++    p = cashflow.path_beside(str(tmp_path / "live.db"))
++
++    class _DT(datetime):
++        @classmethod
++        def now(cls, tz=None):
++            return datetime(2027, 3, 5, 12, tzinfo=tz)
++    monkeypatch.setattr(record_cash, "datetime", _DT)
++    assert record_cash.main(["2027-02-01", "50,000円"]) == 0 and "入金 50,000円" in capsys.readouterr().out
++    assert record_cash.main(["2027-01-10", "-30000"]) == 0 and "出金 30,000円" in capsys.readouterr().out
++    want = [(date(2027, 1, 10), -30_000.0), (DAY, 50_000.0)]
++    assert cashflow.load(p) == (want, [])
++    for bad in (["2027-02-01", "50000"], ["2027/02/01", "1"], ["2027-02-01"], ["2027-03-06", "1"], ["2027-02-01", "0"],
++                ["2026-05-31", "5"], ["2027-02-01", "nan"]):
++        assert record_cash.main(bad) == 1 and cashflow.load(p) == (want, []), bad
++        assert "何も変えていません" in capsys.readouterr().out
++    assert record_cash.main(["2027-02-01", "50000", "--again"]) == 0 and len(cashflow.load(p)[0]) == 3
++    assert record_cash.main(["--undo"]) == 0 and cashflow.load(p) == (want, [])
++    capsys.readouterr()
++    assert record_cash.main([]) == 0 and "控え 2件・差し引き +20,000円" in capsys.readouterr().out
++    p.write_text("2027-02-01,50,000\n", encoding="utf-8")                            # never overwrite what is not understood
++    assert record_cash.main(["2027-02-02", "5"]) == 1 and p.read_text(encoding="utf-8") == "2027-02-01,50,000\n"
++
++
++# ---- the three reports, end to end on a real database -----------------------
++
++@pytest.fixture
++def live(tmp_path, monkeypatch):
++    """300 days: the trading loses 30%, and 700,000 yen are added on day 200."""
++    path = str(tmp_path / "live.db")
++    db.init_db(path)
++    rid = db.create_run(mode="live", instrument="USD_JPY", granularity="H1", initial_balance=300_000.0,
++                        params={"system": "steady-ai", "max_risk": 0.04}, db_path=path)
++    start = datetime.now(timezone.utc).replace(microsecond=0) - timedelta(days=300)
++    monkeypatch.setattr(cashflow, "CHECK_FROM", start)
++    eq, day = 300_000.0, None
++    for d in range(301):
++        t = start + timedelta(days=d)
++        if d and d % 2 == 0:
++            eq *= 0.7 ** (1 / 150)                                   # a losing round trip every second day
++        if d == 200:
++            eq += 700_000.0; day = t.astimezone(cashflow.JST).date()
++        db.record_equity(rid, t, eq, eq, 160.0, db_path=path)
++        long_ = d % 2 == 0
++        db.record_signal(rid, t, "USD_JPY", "combined", int(long_), float(long_), "x",
++                         {"action": "LONG" if long_ else "FLAT", "trigger": "daily", "cadence": "closed-bar",
++                          "target_lots": 0.05 if long_ else 0.0, "position_lots": 0.0 if long_ else 0.05,
++                          "stop_price": 159.0 if long_ else None}, db_path=path)
++    monkeypatch.setenv("FXSIM_DB", path)
++    monkeypatch.setenv("MT5_COMMON_FILES", str(tmp_path / "none"))
++    for fn in ("load_equity", "load_signals", "get_run", "latest_live_run_id", "list_trades", "load_adjustments"):
++        monkeypatch.setattr(db, fn, (lambda f: lambda *a, **k: f(*a, **{**k, "db_path": path}))(getattr(db, fn)))
++    monkeypatch.setattr(db, "init_db", lambda *a, **k: None)
++    monkeypatch.setattr(run_monitor, "settings", type("S", (), {"db_path": path})())
++    monkeypatch.setattr(sys, "argv", ["run_monitor.py"])
++    return path, eq, day
++
++
++def _note(path, day, yen):
++    cashflow.path_beside(path).write_text(f"date,amount\n{day},{yen}\n", encoding="utf-8")
++
++
++def test_the_health_check_sees_the_loss_behind_a_deposit(live, capsys):
++    path, eq, day = live
++    run_monitor.main()
++    out = capsys.readouterr().out
++    assert "入出金：0回" in out and "🟡 入出金" in out and "record_cash" in out        # no note yet: pointed out
++    _note(path, day, 700_000)
++    run_monitor.main()
++    out = capsys.readouterr().out
++    assert f"現在 ¥{eq:,.0f} (-30.0%)" in out                                          # the real balance, the real result
++    assert "入出金：1回・差し引き +700,000円" in out and "🟡 入出金" not in out
++    assert "🟡 リターン   累計 -30.0%／300日" in out and "最大DD 30.0%" in out
++
++
++def test_the_health_check_does_not_call_a_withdrawal_a_loss(tmp_path, monkeypatch, capsys):
++    """A flat account, 40% of it taken out: no red line, and above all no advice to lower the leverage."""
++    now = datetime.now(timezone.utc).replace(microsecond=0)
++    start = now - timedelta(days=200)
++    eq = [{"time": (start + timedelta(days=d)).isoformat(), "price": 160.0,
++           "balance": 1_000_000.0 if d < 150 else 600_000.0, "equity": 1_000_000.0 if d < 150 else 600_000.0}
++          for d in range(201)]
++    sigs = [{"source": "combined", "time": e["time"], "direction": 0, "reason": "x",
++             "components": json.dumps({"action": "FLAT", "trigger": "daily", "cadence": "closed-bar"})} for e in eq]
++    monkeypatch.setenv("MT5_COMMON_FILES", str(tmp_path))
++    monkeypatch.setattr(cashflow, "CHECK_FROM", start)
++    monkeypatch.setattr(run_monitor, "settings", type("S", (), {"db_path": str(tmp_path / "live.db")})())
++    monkeypatch.setattr(db, "init_db", lambda *a, **k: None)
++    monkeypatch.setattr(db, "latest_live_run_id", lambda *a, **k: 1)
++    monkeypatch.setattr(db, "get_run", lambda rid: {"mode": "live", "granularity": "H1", "started_at": eq[0]["time"],
++                                                    "instrument": "USD_JPY", "initial_balance": 1_000_000.0})
++    monkeypatch.setattr(db, "load_equity", lambda rid: eq)
++    monkeypatch.setattr(db, "load_signals", lambda rid: sigs)
++    monkeypatch.setattr(sys, "argv", ["run_monitor.py"])
++    run_monitor.main()
++    out = capsys.readouterr().out
++    assert "(-40.0%)" in out and "FXSIM_MAX_LEVERAGE" in out and "record_cash" in out     # what the owner would see today
++    day = datetime.fromisoformat(eq[150]["time"]).astimezone(cashflow.JST).date()
++    _note(str(tmp_path / "live.db"), day, -400_000)
++    run_monitor.main()
++    out = capsys.readouterr().out
++    assert "現在 ¥600,000 (+0.0%)" in out and "最大DD 0.0%" in out and "FXSIM_MAX_LEVERAGE" not in out
++    assert "入出金：1回・差し引き -400,000円" in out and "🟡 入出金" not in out
++
++
++def test_the_trade_report_does_not_turn_a_stop_into_a_win(live, capsys):
++    path, eq, day = live
++    args = ["--db", path]
++    assert diagnose_live.main(args) == 0
++    assert "プラス圏" in capsys.readouterr().out                                       # the old illusion, without a note
++    _note(path, day, 700_000)
++    assert diagnose_live.main(args) == 0
++    out = capsys.readouterr().out
++    assert "入出金：1回・差し引き +700,000円" in out and "プラス圏" not in out
++    assert "-30.0" in out
++    data = diagnose_live.load_run_data(path)
++    diagnose_live.take_out_flows(data, cashflow.path_beside(path))
++    cycles, _ = diagnose_live.build_cycles(data["signals"])
++    diagnose_live.attach_pnl(cycles, data["equity"])
++    assert all(c["pnl"] <= 0 for c in cycles if c["pnl"] is not None)                  # every round trip lost
++    got = diagnose_live.compare_with_backtest(cycles, data["equity"])
++    assert got["max_dd_pct"] == pytest.approx(30.0) and got["return_pct"] == pytest.approx(-30.0)
++
++
++def test_the_phone_page_shows_the_result_without_the_deposit(live, monkeypatch):
++    from fastapi.testclient import TestClient
++    from app import server as srv
++    path, eq, day = live
++    monkeypatch.setattr(srv, "_DASH_PASS", ""); monkeypatch.setattr(srv, "_TUNNEL_TOKEN", "")
++    monkeypatch.setattr(srv, "settings", type("S", (), {"db_path": path})())
++    client = TestClient(srv.app)
++    monkeypatch.setattr(bridge, "read_status", lambda *a, **k: None)
++    d = client.get("/api/live?kind=fx").json()
++    assert d["return_pct"] > 100 and d["cash"] == {"text": "入出金：0回", "issue": True}
++    _note(path, day, 700_000)
++    d = client.get("/api/live?kind=fx").json()
++    assert d["return_pct"] == pytest.approx(-30.0) and d["drawdown_pct"] == pytest.approx(30.0)
++    assert d["current_equity"] == pytest.approx(eq) and d["cash"]["issue"] is False
++    # a deposit made after the last record, seen only in the live account
++    row = {"balance": eq + 100_000, "equity": eq + 100_000, "position_lots": 0.0}
++    monkeypatch.setattr(bridge, "read_status", lambda *a, **k: dict(row))
++    today = datetime.now(cashflow.JST).date()
++    cashflow.path_beside(path).write_text(f"date,amount\n{day},700000\n{today},100000\n", encoding="utf-8")
++    d = client.get("/api/live?kind=fx").json()
++    assert d["return_pct"] == pytest.approx(-30.0) and d["current_equity"] == pytest.approx(eq + 100_000)
++    # a stop filled a minute ago is not called an unexplained movement
++    row.update(balance=eq - 20_000, equity=eq - 20_000)
++    _note(path, day, 700_000)
++    assert client.get("/api/live?kind=fx").json()["cash"]["issue"] is False
++
++
++def test_the_brain_does_not_know_the_module():
++    import pathlib
++    root = pathlib.Path(__file__).resolve().parents[1]
++    for f in ("scripts/run_ai_bridge.py", "app/bridge.py", "app/ai_trader.py", "app/sizing.py", "app/db.py"):
++        assert "cashflow" not in (root / f).read_text(encoding="utf-8")
+diff --git a/fxsim/tests/test_monitor.py b/fxsim/tests/test_monitor.py
+index 84444c2..cb80cb3 100644
+--- a/fxsim/tests/test_monitor.py
++++ b/fxsim/tests/test_monitor.py
+@@ -248,8 +248,9 @@ def test_health_check_judges_a_christmas_closure_by_the_brains_rule(monkeypatch)
+                                                       "started_at": "2026-06-18", "instrument": "USD_JPY",
+                                                       "initial_balance": 300_000.0})
+     monkeypatch.setattr(M.db, "load_equity", lambda rid: [
+-        {"time": "2026-06-18T00:00:00+00:00", "equity": 300_000.0},
+-        {"time": "2026-12-27T22:00:00+00:00", "equity": 280_000.0}])
++        {"time": "2026-06-18T00:00:00+00:00", "equity": 300_000.0, "balance": 300_000.0},
++        {"time": "2026-12-27T22:00:00+00:00", "equity": 280_000.0, "balance": 280_000.0}])
++    monkeypatch.setattr(M.db, "load_signals", lambda rid: [])
+     for name, val in (("_actions", ["LONG"]), ("_live_position", "LONG"),
+                       ("_bridge_liveness", {"missing": False, "age_s": 20.0, "legacy": False, "offline": True}),
+                       ("_brain_liveness", {"signal_age_s": 60.0, "expired": False}),
+@@ -696,8 +697,9 @@ def test_health_check_prints_the_held_size_and_its_real_multiple(monkeypatch, ca
+                                                       "started_at": "2026-06-18", "instrument": "USD_JPY",
+                                                       "initial_balance": 300_000.0})
+     monkeypatch.setattr(M.db, "load_equity", lambda rid: [
+-        {"time": "2026-06-18T00:00:00+00:00", "equity": 300_000.0},
+-        {"time": now.isoformat(), "equity": 272_000.0}])
++        {"time": "2026-06-18T00:00:00+00:00", "equity": 300_000.0, "balance": 300_000.0},
++        {"time": now.isoformat(), "equity": 272_000.0, "balance": 272_000.0}])
++    monkeypatch.setattr(M.db, "load_signals", lambda rid: [])
+     monkeypatch.setattr(M, "_current_entry", lambda rid: {
+         "time": "2026-11-10T17:00:00+00:00", "eff_leverage": 1.08, "lots": 0.01})
+     for name, val in (("_actions", ["LONG"]),
