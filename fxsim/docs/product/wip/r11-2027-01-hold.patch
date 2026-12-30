@@ -45,7 +45,7 @@ f312a30a2d0ee09b873d9629542d1e9c6e1dfb28625a1d2c1d36757d0a446aa1  fxsim/docs/pro
 f301936eac65251dab0675392d5e154e6d440b54cc5abbbb96c6d8ce05b3d20f  fxsim/scripts/run_ai_bridge.py
 c2d25cf550361b7aa0d9a6354fda79b700c4e243b31d0141358ae398a6a4f76f  fxsim/scripts/run_monitor.py
 5ad3a3a7d0cbb3d737e292abaf8e63cd98df95a94f2fb9fda1a7a70265e85b70  fxsim/tests/test_ai_bridge.py
-08c8790d1c4547db6eda6d2a071506e96cf491773276b729d0b282b71de0e5dc  fxsim/tests/test_backed_hold.py
+8dbcf8beb48e145405ef636f1df4a2c9b88a9f54772d5e566d43b1dd1be24294  fxsim/tests/test_backed_hold.py
 c1cb78295a7d7e4781e1cb00481596e679c8eff614209f2cec2dcc6ac39485ec  fxsim/tests/test_monitor.py
 
 diff --git a/fxsim/app/bridge.py b/fxsim/app/bridge.py
@@ -979,10 +979,10 @@ index b737450..8831812 100644
          assert max(gaps) <= 1300, max(gaps)         # one beat per poll, all the way through
 diff --git a/fxsim/tests/test_backed_hold.py b/fxsim/tests/test_backed_hold.py
 new file mode 100644
-index 0000000..a453597
+index 0000000..b054953
 --- /dev/null
 +++ b/fxsim/tests/test_backed_hold.py
-@@ -0,0 +1,632 @@
+@@ -0,0 +1,691 @@
 +"""An outage must not cost a healthy position (docs/audit/2026-12-22.md).
 +
 +The real resident loop (scripts.run_ai_bridge.main) runs over real bridge files
@@ -1314,6 +1314,8 @@ index 0000000..a453597
 +    ([(1, None, 0.0), (1, 159.0, 0.05)], None),
 +    ([(1, 158.0, None)], None),                                                       # book size not recorded
 +    ([(1, 158.0, 0.0), (0, None, 0.05)], None),
++    ([(1, 157.0, 0.0), (1, None, 0.0), (1, 159.0, 0.05)], None),                      # opened without a stop
++    ([(1, 157.0, 0.0), (1, 158.0, 0.004), (1, 158.0, 0.05)], 158.0),                  # dust is an empty book
 +    ([], None),
 +])
 +def test_the_opening_stop_is_found_again_after_a_restart(tmp_path, monkeypatch, rows, expect):
@@ -1325,6 +1327,63 @@ index 0000000..a453597
 +        db.record_signal(rid, datetime.fromtimestamp(T0 + i * H, U), "USD_JPY", "combined", d, 0.0, "x",
 +                         {"stop_price": sp, **({} if pos is None else {"position_lots": pos})})
 +    assert R._restore_entry_stop("H1") == expect
++
++
++@pytest.mark.parametrize("source,comp,expect", [
++    ("combined", {"trigger": "blocked-on-lock"}, 158.0),      # a report while waiting for the lock
++    ("ai", {"action": "FLAT"}, 158.0),                        # not a decision of the brain
++    ("combined", {"trigger": "daily"}, None),                 # a decision: the run of longs ends here
++])
++def test_only_decisions_end_the_run_of_longs(tmp_path, monkeypatch, source, comp, expect):
++    monkeypatch.setattr(db.settings, "db_path", str(tmp_path / "t.db"))
++    db.init_db()
++    rid = db.create_run(mode="live", instrument="USD_JPY", granularity="H1", initial_balance=280_000.0,
++                        params={"system": "steady-ai", "model": "none", "max_risk": 0.04})
++    row = lambda i, src, d, c: db.record_signal(rid, datetime.fromtimestamp(T0 + i * H, U), "USD_JPY",
++                                                src, d, 0.0, "x", c)
++    row(0, "combined", 1, {"stop_price": 158.0, "position_lots": 0.0})
++    row(1, source, 0, comp)
++    row(2, "combined", 1, {"stop_price": 158.0, "position_lots": 0.05})
++    assert R._restore_entry_stop("H1") == expect
++
++
++def test_a_decision_without_a_heartbeat_does_not_shorten_the_hold(tmp_path, monkeypatch):
++    """The lock file cannot be proven ours any more, so the heartbeat is withheld,
++    but the daily decision still writes. Its line replaces the standing one: with
++    the short life the EA would close a healthy position two hours later."""
++    w = World(tmp_path, monkeypatch, up, sl=158.0)
++    monkeypatch.setattr(R, "_acquire_brain_lock", lambda poll: "lock")
++    monkeypatch.setattr(R, "_touch_lock", lambda *a, **k: w.t < T0 + 5 * H)
++    monkeypatch.setattr(R, "_record_blocked", lambda *a, **k: None)
++    w.brain(48.0)
++    late = [ln for ln in w.lines if ln["t"] > T0 + 6 * H]
++    assert 1 <= len(late) <= 4 and all(ln["ttl"] == 432_000 for ln in late), late
++    assert w.ea.lots == 0.05 and not w.events, w.events
++
++
++def test_an_exit_that_waits_for_its_cooldown_keeps_the_short_life(tmp_path, monkeypatch):
++    """Entered just above the average at 3.33 h; at 3.5 h a bar closes below it.
++    The exit waits for the 15-minute cooldown, and if the brain dies right there
++    the position must not be parked for five days against the rule."""
++    def price(h):
++        return 159.0 if h < 0 else 159.10 if 2.0 < h < 3.45 else 158.98
++    w = World(tmp_path, monkeypatch, price, lots=0.0, out=[(2.4, 3.3)])
++    w.brain(4.5)
++    bought = w.did("buy")[0][0]
++    waiting = [ln for ln in w.lines if ln["action"] == "LONG" and ln["t"] >= T0 + 3.5 * H]
++    assert T0 + 3.3 * H < bought < T0 + 3.4 * H and len(waiting) == 1, (w.events, w.lines)
++    assert waiting[0]["ttl"] == 7200 and w.did("closeall") and w.ea.lots == 0.0
++
++
++def test_an_order_the_ea_never_executed_is_not_called_missing(tmp_path, monkeypatch, capsys):
++    """Two looks are for a position we have seen (or the EA attests), not for an
++    order that was never filled: that one is the retry and back-off logic's."""
++    w = World(tmp_path, monkeypatch, up, lots=0.0)
++    monkeypatch.setattr(w.ea, "tick", lambda *a, **k: None)          # EA exports, trades nothing
++    w.brain(3.0)
++    out = capsys.readouterr().out
++    assert "wrote signal: LONG" in out and "did not move the book" in out
++    assert "missing from the EA status" not in out
 +
 +
 +# --- what must still happen after an outage ---------------------------------
