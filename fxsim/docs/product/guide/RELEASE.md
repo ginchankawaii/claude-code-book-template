@@ -151,6 +151,7 @@ MT5がログイン済みで健康診断の「脳稼働」が🟢であること�
 3. 平日で、所有者がこのあと2時間、連絡がつくとき。
 
 避ける：週の取引が終わる前の3時間、休場の前日、開場の前の3時間、所有者がこのあと外出・就寝するとき。
+（これは、こちらの都合で選ぶ作業の決まりである。売買プログラムが止まっていると分かったときの、所有者の1回だけの `docker compose restart fx` は、いつでもよい。`FOR_OWNER.md` の「ちがっていたら」の4。早いほど建玉が残る。）
 
 **MT5かWindowsの再起動を伴う作業**（Windowsの更新、MT5の更新・入れ直し、2つ目のMT5の導入を含む）：
 建玉が無いときが最良。建玉があるなら、**平日（月〜木）の相場が開いている時間帯に、所有者が画面の前にいるときだけ**。金曜の夜・週末・休場中・月曜の開場前には行わない
@@ -163,7 +164,7 @@ MT5がログイン済みで健康診断の「脳稼働」が🟢であること�
 
 所有者の文書に既にある形（2026-11-23時点）：`docker compose ps`／`docker compose restart fx`／`docker compose up -d fx`／`docker compose up -d dashboard`／
 `docker compose up -d dashboard fx`／`docker compose logs --tail <数> fx`／`docker compose logs -f fx`／`docker compose run --rm app python -m scripts.run_monitor`／
-`docker compose stop tunnel`／`git pull`／（依存を変えた時だけ）`docker compose up -d --build`。
+`docker compose stop tunnel`／`docker compose stop fx`（2026-12-31から）／`git pull`／（依存を変えた時だけ）`docker compose up -d --build`。
 
 - 同じ動詞で、文書に出てくる別のサービス名に替えたもの（`docker compose restart dashboard` など）は、既にある形として扱ってよい。
 - 新しい形（§4-2の `git status --short`・`git log -1 --format=%h`・`git reset --hard`、§3の `docker compose config` を含む）は、GitHub Actions かステージングで実際に動かしてから渡す。
