@@ -1,7 +1,7 @@
 作りかけのパッチ：止まっても、健全な建玉を切らない（脳の印 r11-2027-01）
 
-状態：書きかけ。1回目の独立の点検（5人のうち、最後まで終わった2人＝所有者の目、損得）の指摘を直し、③の2つの上に作り直した版。2回目の点検と、所有者の承認はまだ。
-当てる先：9a88aee か、下のファイルが変わっていない後の先頭に、**先に ③の2つ（health-mt5-login.patch → deposits-not-profit.patch の順）を当てたもの**。
+状態：書きかけ。1回目の独立の点検（5人のうち、最後まで終わった2人＝所有者の目、損得）の指摘を直し、③の2つの上に作り直した版。2回目の点検（5人＋確かめ役2人）の最中。所有者の承認はまだ。
+当てる先：6371ffb か、下のファイルが変わっていない後の先頭に、**先に ③の2つ（health-mt5-login.patch → deposits-not-profit.patch の順）を当てたもの**。
 その2つより先には当たらない（app/monitor.py・scripts/run_monitor.py・tests/test_monitor.py・手引きが重なる）。
 分類：⑤（注文経路の動きが変わる）。出すときは、これだけを1回のリリースで出す。
 
@@ -16,12 +16,13 @@
 健康診断には「見張り」の行が増える（心拍が止まったまま買いの合図が残っているとき、あと何日で決済されるか）。
 
 得るもの（独立の点検役の計算。平均線9通り、2015〜26年、停止は5〜72時間）：
-- 停止が年4〜8回なら、最大の下落が5〜11ポイント浅くなる。同じ下落にそろえると、年＋1.4〜＋2.7ポイント分。年1回しか止まらないなら、約2ポイント。
-- **利益が増える、とは言えない**（年の差は−0.8〜＋0.4。スワップの見方で向きが変わる）。停止の回数は仮定である（記録は、半年で3回）。
+- 停止が年4〜8回なら、最大の下落が5〜8ポイント浅くなる（スワップ込み。残高28万円で約1.4万〜2.3万円。スワップを数えなければ7〜11ポイント）。年1回しか止まらないなら、約2ポイント。
+  同じ下落にそろえると、年＋1.1〜＋2.8ポイント分。検算した2人の計算が、ほぼ同じ値になった。
+- **利益が増える、とは言えない**（年の差は−0.8〜＋0.8。スワップの見方で向きが変わる）。停止の回数は仮定である（記録は、半年で3回）。
 代償：
 - **誰も見張っていない状態が続いてよい時間が、約2時間から5日になる。** 脳だけが死んで戻らないと、そのあいだトレンドの終わりで決済されない。守りは証券会社の損切りだけになる。
   期限が週末や祝日に当たると、相場が開くまで延びる（平均で約5日半、いちばん長くて約8日）。
-  2時間で決済する今の動きと比べると、平均は約0、20回に1回で残高の−4%、100回に1回で−8%。2015〜26年の最悪の5日間は−16%（途中の底は−18%）、1995〜2014年なら約−20%。
+  2時間で決済する今の動きと比べると、平均は約0、20回に1回で残高の−4%、100回に1回で−8%。2015〜26年の最悪の5日間は−16%（途中の底は−18%）、1995〜2014年なら約−22%。
   損切りは建てた時のまま動かない：当たったときの損は、残高の8%が真ん中、10回に1回は28%。
   その埋め合わせとして、所有者が月・水・金の夜にチャートの数字を見る（いちばん長い間隔が3日）。
 - チャートの数字は元気なとき7189〜7199になる。「105以上」という前の目安は使えなくなる。
@@ -38,13 +39,13 @@
 当てた後の SHA-256：
 c5d56a7e056665de03ef0ad3e824900a77f4cfc14bfff0883a1a8eb4b3ec515f  fxsim/app/bridge.py
 c3eb07ab2ce6671094d0f99be85a540e822975569e90f4b403e9615424ce9d3a  fxsim/app/monitor.py
-4d63617ecc66cc0b48ebe387cf2cd6c14b22b8dcf7ddfb4d4f9b8ac88ca937c9  fxsim/docs/AI_TRADER.md
+0b6331297adf5fe50e1abd951045946a181ca7ddd0551f0767639a9dcf960c1e  fxsim/docs/AI_TRADER.md
 a7965cd61c82e4dd629acf46388a27c41bf6f03b90033d4f2db9ec0573f37b3b  fxsim/docs/COVERAGE.md
-eb671ca7639a165aa7c1372dbba65a0641a230e4760250c4e8fb3739f5d992ae  fxsim/docs/DOCKER.md
-9f0d64dcab692d96c317ef464392e5709a1a6c8a778ec978db5bc5a5ce89c2e8  fxsim/docs/OVERVIEW.md
+4262404b84f36c2b725fb0577c63e30f657b479df5a563b6f6ae7b6fb6c15778  fxsim/docs/DOCKER.md
+8667bf548b05367ed2530effe62ed07aef4c4af17dc0a7157ba7a44ddc8729e0  fxsim/docs/OVERVIEW.md
 86c6051358cba52710d91aba82c6322aa307ed62143d2f428de2e7ae531f178d  fxsim/docs/PRODUCT_PROMPT.md
-a8b97fc34a5405842dd2dc9967a830e0ded37c8eaca8f58c84c5a8b5130a9e73  fxsim/docs/README.md
-6d0f219573aa6eb413836e26ea0927059af0d1b6e29517eee76969fe1bcfdd57  fxsim/docs/product/FOR_OWNER.md
+59d2f80307c996958350a1bbdd44a594bdbc1e944f4897db55f2abc91e379824  fxsim/docs/README.md
+f1c4d96a23ec6c658dd6cec8683d12ac07d4837afb5a60ae6a0450ea1d1b8ff2  fxsim/docs/product/FOR_OWNER.md
 f9b6902c9c1357f461c9f35a8bfea59818eb5e3214d1701b8e672d5b20df8b1e  fxsim/docs/product/guide/BAR_SPEC.md
 ddc8fdbd92afa243721f0e5fa5925b48981bb7116af8eac0d7011937b13715c1  fxsim/docs/product/guide/EA.md
 bcf86c5485047da1f9c2d517cfd1d2a0417b2a05b8824f2b3e804c171778ea80  fxsim/docs/product/guide/OWNER.md
@@ -143,7 +144,7 @@ index 91b1fe8..55ec284 100644
      order = {GREEN: 0, YELLOW: 1, RED: 2}
      worst = max((c["flag"] for c in checks), key=lambda f: order[f], default=GREEN)
 diff --git a/fxsim/docs/AI_TRADER.md b/fxsim/docs/AI_TRADER.md
-index 6600716..e0d795b 100644
+index 3550ad8..2341fee 100644
 --- a/fxsim/docs/AI_TRADER.md
 +++ b/fxsim/docs/AI_TRADER.md
 @@ -155,6 +155,13 @@ py -3.12 -m scripts.run_monitor --kind stocks
@@ -201,7 +202,7 @@ index 0b963bf..5057075 100644
  0b. **I12の残り（Round-9e、軽微・記録のみ）** — 起動時に「空の建玉」を採用したときの再エントリー禁止はDBに残らない。また、判断行に注文IDが無いため、約定の有無を区別できない（DB書き込みとブリッジ書き込みの間のクラッシュで、エントリーが最大1本遅れる）。直すなら、decide_onceで注文IDを先に採番して判断行に記録する。
  0. **Round-9で見つかった最大の乖離（修正済み・要検証）** — 脳はRound-2以来、EAが出す**形成中のH1足**で10分ごとに判断していた（`CopyRates(start=0)`）。確信度ランプが交差直後の約1倍で建て、そのサイズをトレンド中ずっと保持するため、再現では年3〜9%（確定足なら15%）。確定足判断＋「ストップ後は次の確定足まで再エントリーしない」に修正（I12）。**2026年6月以降のライブ実績は旧方式の結果**。経済指標トリガ（events）のI12は未攻撃。
 diff --git a/fxsim/docs/DOCKER.md b/fxsim/docs/DOCKER.md
-index 6c359db..ed83b72 100644
+index dc441ba..42c16f3 100644
 --- a/fxsim/docs/DOCKER.md
 +++ b/fxsim/docs/DOCKER.md
 @@ -67,7 +67,7 @@ docker compose up -d --build
@@ -224,7 +225,7 @@ index 6c359db..ed83b72 100644
  
  ## つまづきポイント
 diff --git a/fxsim/docs/OVERVIEW.md b/fxsim/docs/OVERVIEW.md
-index b544b22..e0b41e2 100644
+index b451743..a801f72 100644
 --- a/fxsim/docs/OVERVIEW.md
 +++ b/fxsim/docs/OVERVIEW.md
 @@ -137,7 +137,7 @@ docker compose down                                           # 全停止
@@ -278,7 +279,7 @@ index ab3b809..d82caa9 100644
  - M0で、ポストモーテムを `docs/RESEARCH.md` に**暫定版として**記録する（根拠の強さの列を持つ。新しい事実が届いたら、消さずに訂正を追記する）。
  
 diff --git a/fxsim/docs/README.md b/fxsim/docs/README.md
-index ad53f4e..5e71260 100644
+index c8e3f9e..98bf8c3 100644
 --- a/fxsim/docs/README.md
 +++ b/fxsim/docs/README.md
 @@ -40,7 +40,8 @@ docker compose run --rm app python -m scripts.diagnose_live   # 損益の解剖
@@ -293,7 +294,7 @@ index ad53f4e..5e71260 100644
  
  | - | COVERAGE.md | カバレッジ台帳（component × 不変条件 × 最後に攻撃したパス）。監査のたびに更新 | 🔎 現行 |
 diff --git a/fxsim/docs/product/FOR_OWNER.md b/fxsim/docs/product/FOR_OWNER.md
-index c968124..3e110c4 100644
+index ad64990..686edb6 100644
 --- a/fxsim/docs/product/FOR_OWNER.md
 +++ b/fxsim/docs/product/FOR_OWNER.md
 @@ -1,6 +1,6 @@
