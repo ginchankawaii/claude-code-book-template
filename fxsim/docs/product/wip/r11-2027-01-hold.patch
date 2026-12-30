@@ -1,74 +1,140 @@
 作りかけのパッチ：止まっても、健全な建玉を切らない（脳の印 r11-2027-01）
 
-状態：未承認・独立の点検の前（2026-12-30）。本番には入れない。
-当てる先：24101ee（下のファイルがこのコミットと同じなら、それより後の先頭でもよい）
+状態：書きかけ。1回目の独立の点検（5人）のうち、出そろった指摘を直した版。残りの点検と、2回目の点検、所有者の承認はまだ。
+当てる先：21baae1（下のファイルがこのコミットと同じなら、それより後の先頭でもよい）
 分類：⑤（注文経路の動きが変わる）。出すときは、これだけを1回のリリースで出す。
 
-変わる動きは3つ：
+変わる動きは5つ：
 1. 建てた時の損切りが付いたままの保有の期限が、最後の心拍から120分 → 5日になる。
    約定をまだ見ていない新規の注文、後から付け直した損切り、注文番号の無い建玉、古いEAは120分のまま。
 2. FLAT の期限も5日になる（EAの動きは同じ。FLATも期限切れも「全部決済」）。
 3. 建玉が消えたと読めたとき、2回続けて見えるまで信じない。ふつうの損切りの記録も約10分遅れる（入り直しは遅れない）。
+   決済すべき時（トレンドが終わった、値段が損切りの下）は、2回目を待たずにFLATを書く。
+4. 決済と保有の合図は、データベースの書き込みの失敗を待たない。新しく建てるときだけは、今までどおり記録できなければ建てない。
+5. 1回の点検の中で建玉の読みが食い違ったら、建てる・持ち続ける判断は次の点検まで待つ（決済は待たない）。
+健康診断には「見張り」の行が増える（心拍が止まったまま買いの合図が残っているとき、あと何日で決済されるか）。
 
 代償：
 - 脳だけが死んで戻らないと、最長5日、トレンドの終わりで決済されない。守りは証券会社の損切りだけになる。
-- チャートの数字は元気なとき7189〜7199になる。脳が止まったかどうかは、健康診断の心拍で見る。
+  その埋め合わせとして、所有者が月・水・金の夜にチャートの数字を見る（いちばん長い間隔が3日）。
+- チャートの数字は元気なとき7189〜7199になる。「105以上」という前の目安は使えなくなる。
 - 状態ファイルに損切りの列が無いので、脳は証券会社の側の損切りを直接は見ていない。
 - MT5の端末の変数が消え、かつ停止中に損切りされていると、EAが同じ注文を買い直しうる。その時間が2時間から5日に延びる。
+- 2回の点検のあいだに読めない点検がはさまると、損切りの後の入り直しが最大1時間遅れることがある（直していない。まれで、額も小さい）。
+- 8分ほどつながって、また切れて、またつながる、という動きが、ちょうど点検と重なると、2回続けて「無い」と見えて切ることがある。
 
 確かめていないこと：コンパイル済みのEA、ログアウト中の状態ファイルの中身（建玉0・純資産0と仮定）、本物のMT5での再ログイン。
 入金の条件のイとウは、この版で数え直しになる。
+出す日にすること：FOR_OWNER.md の期日の過ぎた部分を消す。最初の1回だけは、新しい脳が動かなければ約2時間で決済されると書く（前の脳の期限が残っているため）。
 
 当てた後の SHA-256：
-0b1e08bcb9aaeea80ee77ef693404e760cd93c68b5088e08d70eb0d1fdff5b27  fxsim/app/monitor.py
-30537d81841597597378704822655c4c6ddfd93be8ed528c31d603e041bf321f  fxsim/docs/AI_TRADER.md
+c5d56a7e056665de03ef0ad3e824900a77f4cfc14bfff0883a1a8eb4b3ec515f  fxsim/app/bridge.py
+df2e8ebdbbe8f53108872aea0b858086b523f7cacb605db01b567dd7fd64ca1f  fxsim/app/monitor.py
+cf345f4cc4ea44bf993fcc0a1b24acb5ec768afdd54a63eb936f18626426d61a  fxsim/docs/AI_TRADER.md
 a7965cd61c82e4dd629acf46388a27c41bf6f03b90033d4f2db9ec0573f37b3b  fxsim/docs/COVERAGE.md
-e4d78d14b05eb31feedbf93a064a0ca027738ec1be481cd964d00f470c39a693  fxsim/docs/DOCKER.md
-380ffdfc177fc7a906b16db581544f99f05d5fc8b9488bb3b0e963be7e7931b9  fxsim/docs/OVERVIEW.md
-557c5c7eadfec9c53430e611c8b87b18ed32e6ae753eeaedbd70a1968ad1a7b5  fxsim/docs/PRODUCT_PROMPT.md
-e5dc4a9a363fb11ef23bfceb5645c33382ce3756620896a0cd2fb2238b04c082  fxsim/docs/product/FOR_OWNER.md
-0549c05ee702994c545a7935b92fd5ee46fc384182ca59c82590bf7a43a3a371  fxsim/docs/product/guide/BAR_SPEC.md
+3a9a7186ded21585f6a505be0df29f23464b9b1673a38f00fc23e5d58ab25554  fxsim/docs/DOCKER.md
+595983e75e658041ba426456132dc1e27a4bc1c237e57f1e1a583b754864a8e1  fxsim/docs/OVERVIEW.md
+6536275bf2f6594703660087525be3a37cc6d486f989593021b27df91deb24c9  fxsim/docs/PRODUCT_PROMPT.md
+a8b97fc34a5405842dd2dc9967a830e0ded37c8eaca8f58c84c5a8b5130a9e73  fxsim/docs/README.md
+3c053d0e8c268a683b07d97b53b1ce73d7814b177d248f8ff37409112288572e  fxsim/docs/product/FOR_OWNER.md
+f9b6902c9c1357f461c9f35a8bfea59818eb5e3214d1701b8e672d5b20df8b1e  fxsim/docs/product/guide/BAR_SPEC.md
 b03f2c2e13d3f235f12d54f771ac230f52929f0cb85633371fe6519979e5564f  fxsim/docs/product/guide/EA.md
-4805508e69066dc46a79b36f8f8edd22a29f053a30e8a8d81ae91facc1a81b0d  fxsim/docs/product/guide/OWNER.md
-559295cfde74d747cd3d834a2f8d70ba07cf4508f84d10d19c2474e5c947fc09  fxsim/docs/product/guide/PITFALLS.md
-fef6bdb6b212dc6bc566ee6c4ad0c434fb3ba6260038ebd41850f0d337aab108  fxsim/docs/product/guide/RELEASE.md
-03aee6184612156641fbb6dbef1b19f4848b798e298c912e6fafe94ce4a8c598  fxsim/scripts/run_ai_bridge.py
+60d65e4c4ad69d472fb7f940fafa35499970e946bea2248309c88d2fa0547cc8  fxsim/docs/product/guide/OWNER.md
+f312a30a2d0ee09b873d9629542d1e9c6e1dfb28625a1d2c1d36757d0a446aa1  fxsim/docs/product/guide/PITFALLS.md
+3bf0acb140265bd72148dc8d111526382e4fe685079e35a56235f18f5e1094a7  fxsim/docs/product/guide/RELEASE.md
+f301936eac65251dab0675392d5e154e6d440b54cc5abbbb96c6d8ce05b3d20f  fxsim/scripts/run_ai_bridge.py
+c2d25cf550361b7aa0d9a6354fda79b700c4e243b31d0141358ae398a6a4f76f  fxsim/scripts/run_monitor.py
 5ad3a3a7d0cbb3d737e292abaf8e63cd98df95a94f2fb9fda1a7a70265e85b70  fxsim/tests/test_ai_bridge.py
-382d58f044edb1db23aa16acba45b98930f71b2d89cee33ac3d29891dd461464  fxsim/tests/test_backed_hold.py
+08c8790d1c4547db6eda6d2a071506e96cf491773276b729d0b282b71de0e5dc  fxsim/tests/test_backed_hold.py
+c1cb78295a7d7e4781e1cb00481596e679c8eff614209f2cec2dcc6ac39485ec  fxsim/tests/test_monitor.py
 
+diff --git a/fxsim/app/bridge.py b/fxsim/app/bridge.py
+index e7489c6..d1426e6 100644
+--- a/fxsim/app/bridge.py
++++ b/fxsim/app/bridge.py
+@@ -39,7 +39,8 @@ MAX_BAR_AGE_H = 75.0
+ # the holiday, and an early close or a late reopen. With the plain limit the
+ # brain went blind for the last hours of those and a healthy long survived only
+ # on the 30-min grace plus the 120-min signal TTL (about 20 minutes to spare at
+-# 79 h); anything longer is flattened by the EA's fail-safe at the reopen.
++# 79 h); anything longer was flattened by the EA's fail-safe at the reopen.
++# Since r11 a hold with its opening stop stands for five days (_line_ttl_s).
+ # 2026-12-25 and 2027-01-01 are Fridays — the 2015 calendar (Round-10).
+ HOLIDAY_EXTRA_H = 24.0
+ _SHUT_DAYS = ((12, 25), (1, 1))
 diff --git a/fxsim/app/monitor.py b/fxsim/app/monitor.py
-index 80ef0be..02573f9 100644
+index 80ef0be..210fb07 100644
 --- a/fxsim/app/monitor.py
 +++ b/fxsim/app/monitor.py
-@@ -355,7 +355,7 @@ def build_report(*, initial_balance: float, equity_values: list[float],
+@@ -187,6 +187,7 @@ def build_report(*, initial_balance: float, equity_values: list[float],
+                  signal_expired: bool | None = None,
+                  last_decision_age_s: float | None = None,
+                  blocked_on_lock: str | None = None,
++                 long_left_s: float | None = None,
+                  daily_gap_h: float = 20.0,
+                  kind: str = "fx",
+                  segment: dict | None = None) -> dict:
+@@ -341,6 +342,16 @@ def build_report(*, initial_balance: float, equity_values: list[float],
+     elif blocked_on_lock is None and brain_signal_age_s is None:
+         checks.append({"name": "脳稼働", "flag": YELLOW,
+                        "msg": "シグナルファイルが読めず脳の生存を判定できません（共有フォルダを確認）"})
++    # Since r11 the EA no longer closes a held position two hours after the last
++    # heartbeat: for days nobody acts on the end of the trend, and the chart still
++    # says "brain OK". This line is what tells the operator, and how long is left.
++    if (brain_signal_age_s is not None and brain_signal_age_s > BRAIN_SIGNAL_STALE_S
++            and long_left_s is not None and long_left_s > 0):
++        left = (f"{long_left_s / 86400:.1f}日" if long_left_s >= 86400 else
++                f"{long_left_s / 3600:.0f}時間" if long_left_s >= 7200 else f"{long_left_s / 60:.0f}分")
++        checks.append({"name": "見張り", "flag": RED,
++                       "msg": f"トレンドの終わりを見張れていません。建玉があれば、守りは証券会社の損切り注文だけ。"
++                              f"このままだと、あと{left}で期限が切れてEAが決済します"})
+ 
+     # --- bridge liveness (round-6f): a status file the EA stopped writing,
+     #     a missing file, or bars the brain refuses all made 執行一致 read
+@@ -355,7 +366,7 @@ def build_report(*, initial_balance: float, equity_values: list[float],
          bridge_stale = True
          checks.append({"name": "EA稼働", "flag": RED,
                         "msg": f"EAのstatusが{ea_status_age_s / 60:.0f}分前で止まっている：EA停止の疑い → "
 -                              f"MT5/EA/アルゴ取引ONを確認（脳は盲目→心拍停止→EXPで決済に向かう状態。"
-+                              f"MT5/EA/アルゴ取引ONを確認（脳は盲目→心拍停止。建玉は証券会社の損切り注文が守っている。5日続くとEAが決済する。"
++                              f"MT5/EA/アルゴ取引ONを確認（脳は盲目→心拍停止。建玉があれば、守りは証券会社の損切り注文だけ。止まったまま期限（最長5日）が切れると、EAが決済する。"
                                f"脳のログに CRITICAL clock があれば時計ズレ → `wsl --shutdown`）"})
      elif ea_status_age_s is not None and ea_status_age_s < -300.0:
          checks.append({"name": "時計", "flag": RED,
-@@ -369,7 +369,7 @@ def build_report(*, initial_balance: float, equity_values: list[float],
+@@ -369,7 +380,7 @@ def build_report(*, initial_balance: float, equity_values: list[float],
          bridge_stale = True
          checks.append({"name": "バー本数", "flag": RED,
                         "msg": f"バーが{bars_count}本（{bars_need}本必要）：脳はこのフィードで判断できず盲目→"
 -                              f"心拍停止→EAがEXPで決済する状態 → MT5でUSDJPYのH1チャートを開いてHomeで履歴を"
-+                              f"心拍停止（建玉は証券会社の損切り注文が守っている。5日続くとEAが決済する） → MT5でUSDJPYのH1チャートを開いてHomeで履歴を"
++                              f"心拍停止（建玉があれば、守りは証券会社の損切り注文だけ。止まったまま期限（最長5日）が切れると、EAが決済する） → MT5でUSDJPYのH1チャートを開いてHomeで履歴を"
                                f"遡る／EAの InpBars≥2500 を確認（docs/AI_TRADER.md）"})
      elif bars_age_h is not None and bars_age_h > (bars_limit_h or MAX_BAR_AGE_H):
          # bars_limit_h: the brain's own limit for THIS feed (longer over a
-@@ -377,7 +377,7 @@ def build_report(*, initial_balance: float, equity_values: list[float],
+@@ -377,7 +388,7 @@ def build_report(*, initial_balance: float, equity_values: list[float],
          bridge_stale = True
          checks.append({"name": "バー鮮度", "flag": RED,
                         "msg": f"バーが{bars_age_h:.0f}時間前で止まっている（>{bars_limit_h or MAX_BAR_AGE_H:.0f}h）：脳はこの"
 -                              f"フィードを拒否して盲目→心拍停止→EAがEXPで決済する状態 → EAの配信を確認"})
-+                              f"フィードを拒否して盲目→心拍停止（建玉は証券会社の損切り注文が守っている。5日続くとEAが決済する） → EAの配信を確認"})
++                              f"フィードを拒否して盲目→心拍停止（建玉があれば、守りは証券会社の損切り注文だけ。止まったまま期限（最長5日）が切れると、EAが決済する） → EAの配信を確認"})
  
      # --- EA build: every fix that lives in the EA exists only if the chart
      #     runs the build the brain's protocol assumes (round-6). ---
+@@ -437,9 +448,13 @@ def build_report(*, initial_balance: float, equity_values: list[float],
+             checks.append({"name": "執行一致", "flag": GREEN,
+                            "msg": f"システム判断={last_decision}=建玉（一致）{note}"})
+         else:
++            # A stop filled at the broker is adopted on the second look in a row
++            # (10-20 min): until then the last decision still says LONG.
++            just = ("損切りの直後なら20分ほどで消える。消えなければ、"
++                    if last_decision == "LONG" else "")
+             checks.append({"name": "執行一致", "flag": RED,
+                            "msg": f"システムは{last_decision}を指示も建玉={live_position}"
+-                                  f"（執行ズレ→EAのアルゴ取引ON/エラーを確認）"})
++                                  f"（{just}執行ズレ→EAのアルゴ取引ON/エラーを確認）"})
+ 
+     order = {GREEN: 0, YELLOW: 1, RED: 2}
+     worst = max((c["flag"] for c in checks), key=lambda f: order[f], default=GREEN)
 diff --git a/fxsim/docs/AI_TRADER.md b/fxsim/docs/AI_TRADER.md
-index 6600716..75b5883 100644
+index 6600716..bb030bc 100644
 --- a/fxsim/docs/AI_TRADER.md
 +++ b/fxsim/docs/AI_TRADER.md
 @@ -155,6 +155,11 @@ py -3.12 -m scripts.run_monitor --kind stocks
@@ -83,6 +149,17 @@ index 6600716..75b5883 100644
  - **ブローカーSL（Round-4）**：シグナルの `SL <price>` トークンをEAが読み、建玉に
    **実際のSL注文**を付与・維持する。Python停止中も保護が生き、約定もストップ価格
    （ポーリング遅延なし＝バックテスト等価、11年で+3.4pp CAGR相当）。**要EA再コンパイル**。
+@@ -187,8 +192,8 @@ EA側の閉鎖証明はすべてPython転写モデル経由で、**本物のMQL5
+    `EA稼働`／`バー鮮度`／`バー本数`／`時計` の行が出る（＝新計器）ことを確認
+    ※Windowsの `py -3.12` で実行すると時計の系がMT5と同じになり、コンテナの時計遅れは見えない
+ 3. システムがロング中に、MT5の取引タブで建玉に **S/L が付いている**ことを確認
+-4. その建玉を **MT5で手動決済**し60秒観察：**EAが買い戻さない**こと。10分以内に脳のログに
+-   `book closed EXTERNALLY … adopting FLAT` が出ること
++4. その建玉を **MT5で手動決済**し60秒観察：**EAが買い戻さない**こと。10〜20分で（2回続けて建玉が無いと
++   見えてから）脳のログに `book closed EXTERNALLY … adopting FLAT` が出ること
+ 5. 監視計器が2パス連続クリーンになるまで、🟢を理由にロットを増やさない
+ 
+ ## Docker死活の運用（実際に死んでいた事例からの教訓）
 @@ -196,5 +201,5 @@ EA側の閉鎖証明はすべてPython転写モデル経由で、**本物のMQL5
    （Windows Update再起動・WSLのOOM・手動終了）。必ず：
    1. Docker Desktop → Settings → General → **「Start Docker Desktop when you sign in to Windows」をON**
@@ -113,7 +190,7 @@ index 0b963bf..5057075 100644
  0b. **I12の残り（Round-9e、軽微・記録のみ）** — 起動時に「空の建玉」を採用したときの再エントリー禁止はDBに残らない。また、判断行に注文IDが無いため、約定の有無を区別できない（DB書き込みとブリッジ書き込みの間のクラッシュで、エントリーが最大1本遅れる）。直すなら、decide_onceで注文IDを先に採番して判断行に記録する。
  0. **Round-9で見つかった最大の乖離（修正済み・要検証）** — 脳はRound-2以来、EAが出す**形成中のH1足**で10分ごとに判断していた（`CopyRates(start=0)`）。確信度ランプが交差直後の約1倍で建て、そのサイズをトレンド中ずっと保持するため、再現では年3〜9%（確定足なら15%）。確定足判断＋「ストップ後は次の確定足まで再エントリーしない」に修正（I12）。**2026年6月以降のライブ実績は旧方式の結果**。経済指標トリガ（events）のI12は未攻撃。
 diff --git a/fxsim/docs/DOCKER.md b/fxsim/docs/DOCKER.md
-index 6c359db..bb63bb5 100644
+index 6c359db..df4dec5 100644
 --- a/fxsim/docs/DOCKER.md
 +++ b/fxsim/docs/DOCKER.md
 @@ -67,7 +67,7 @@ docker compose up -d --build
@@ -125,20 +202,21 @@ index 6c359db..bb63bb5 100644
  - **新しい脳が動いているかの確認**（テストの合格だけでは分からない：再ビルドが失敗しても、テストは
    新しいコードで通ってしまう）：
    1. `docker compose up -d --build` が**エラーで終わらず**、最後に fx の `Recreated` / `Started` が出る
-@@ -84,7 +84,7 @@ docker compose up -d --build
+@@ -84,7 +84,8 @@ docker compose up -d --build
    - **`Recreate` / `Starting` の後で止まった、または `docker compose ps` で fx が `Up` でない・ログが空**：
      **脳が動いていない**（古いコンテナは消え、新しいコンテナが起動できていない）。その場で Docker Desktop を
      再起動し、`docker compose up -d fx` を実行して、`docker compose ps` で fx が `Up` になるのを確認してから
 -    PCを離れる（`restart fx` ではこの状態から戻らない）。動かないままだと、EAが約2時間で決済する（フェイルセーフ）
-+    PCを離れる（`restart fx` ではこの状態から戻らない）。動かないままだと、トレンドが終わっても決済されず、5日でEAが決済する（フェイルセーフ。損切り注文は証券会社の側に残る）
++    PCを離れる（`restart fx` ではこの状態から戻らない）。動かないままだと、トレンドが終わっても決済されず、5日でEAが決済する（フェイルセーフ。損切り注文は証券会社の側に残る。
++    r11 より前の脳から上げる更新のときだけは、約2時間）
  - `.env`（APIキー・パスワード）はイメージに入らない（`.dockerignore`。実行時にマウントと `env_file` から読む）。
  
  ## つまづきポイント
 diff --git a/fxsim/docs/OVERVIEW.md b/fxsim/docs/OVERVIEW.md
-index 0f92326..afa3ed5 100644
+index b544b22..cec1a3e 100644
 --- a/fxsim/docs/OVERVIEW.md
 +++ b/fxsim/docs/OVERVIEW.md
-@@ -135,7 +135,7 @@ docker compose down                                           # 全停止
+@@ -137,7 +137,7 @@ docker compose down                                           # 全停止
  
  **更新（git pull）の後の反映：** 普段は `docker compose restart fx`。`requirements.txt`・`constraints.txt`・
  `Dockerfile` が変わった更新（更新案内に「再ビルド」と書く。Round-10は該当）は `docker compose up -d --build`。
@@ -147,17 +225,23 @@ index 0f92326..afa3ed5 100644
  **新しい脳が動いた確認**は、`docker compose ps` で fx が `Up`、かつ `docker compose logs --tail 30 fx` に
  更新案内の `[ai] brain build ...` の行が出ること（テストの合格では分からない）。再ビルドがエラーで終わったら、
  止まった場所で対処が違う：`Recreate` より前なら古い脳が動き続けているので `docker compose restart fx`、
-@@ -168,7 +168,7 @@ MT5未起動なら `waiting for EA status`（＝正常、起動すれば繋が
+@@ -169,10 +169,10 @@ MT5未起動なら `waiting for EA status`（＝正常、起動すれば繋が
+ 脳は、12/25か1/1をまたぐ休場に限り、最後の足から**99時間まで**正常として扱う（普段は75時間。Round-10）。
  - 休場中もログは約20時間ごとに同じ終値で `(daily) trend-up ... decision: LONG ...` を出す＝正常
  - PC・Docker Desktop・MT5は起動したままにする。更新・再起動はしない
- - 再開が遅れて99時間を超えると `bars STALE (... > 99h ...)` → 30分後に `BLIND ... withholding heartbeat` →
+-- 再開が遅れて99時間を超えると `bars STALE (... > 99h ...)` → 30分後に `BLIND ... withholding heartbeat` →
 -  約2時間半後にMT5のチャートに `!! BRAIN SILENT !!` が出る（フェイルセーフ・正常）。相場が閉まっている間はEAも
-+  5日後にMT5のチャートに `!! BRAIN SILENT !!` が出る（フェイルセーフ・正常。それまでは証券会社の損切り注文が建玉を守る）。相場が閉まっている間はEAも
-   決済できないので、**相場が開いた瞬間にEAが決済する**（窓開けの値段になりうる）。その後、脳が次の確定足で
-   入り直す（倍率は引き直し）
+-  決済できないので、**相場が開いた瞬間にEAが決済する**（窓開けの値段になりうる）。その後、脳が次の確定足で
+-  入り直す（倍率は引き直し）
++- 再開が遅れて99時間を超えると `bars STALE (... > 99h ...)` → 30分後に `BLIND ... withholding heartbeat` と出て、心拍が止まる。
++  最後の心拍から5日以内に再開すれば、建玉はそのまま残り、脳は次の点検（10分ほど）から見張りを続ける（それまでは証券会社の損切り注文が守る）。
++  5日を超えたときだけ、MT5のチャートに `!! BRAIN SILENT !!` が出て、**相場が開いた瞬間にEAが決済する**（窓開けの値段になりうる）。
++  その後、脳が次の確定足で入り直す（倍率は引き直し）
  - その場合も**手で決済・買い戻ししない**。STALE行の時刻はMT5サーバー時刻（UTC+2）で表示される
+ 
+ ---
 diff --git a/fxsim/docs/PRODUCT_PROMPT.md b/fxsim/docs/PRODUCT_PROMPT.md
-index 0b740ec..a7cc6b4 100644
+index 473cfc6..0178216 100644
 --- a/fxsim/docs/PRODUCT_PROMPT.md
 +++ b/fxsim/docs/PRODUCT_PROMPT.md
 @@ -73,10 +73,10 @@
@@ -182,95 +266,129 @@ index 0b740ec..a7cc6b4 100644
    あるのかどうかは、分かっていない。だから再起動を伴う作業は R6(e) に従う。
  - M0で、ポストモーテムを `docs/RESEARCH.md` に**暫定版として**記録する（根拠の強さの列を持つ。新しい事実が届いたら、消さずに訂正を追記する）。
  
+diff --git a/fxsim/docs/README.md b/fxsim/docs/README.md
+index ad53f4e..5e71260 100644
+--- a/fxsim/docs/README.md
++++ b/fxsim/docs/README.md
+@@ -40,7 +40,8 @@ docker compose run --rm app python -m scripts.diagnose_live   # 損益の解剖
+ docker compose run --rm app python -m scripts.run_monitor     # PDCA健康診断
+ ```
+ 
+-MT5側はチャート左上の `brain OK (heartbeat valid Xm)` が生存確認
+-（`!! BRAIN SILENT !!` が出ていたらDockerが死んでいる → DOCKER.md参照）。
++MT5側はチャート左上の `brain OK (heartbeat valid for X more min)` の**数字**が生存確認：7180以上で、MT5の右下がつながっていれば正常
++（新しく建ててから20分ほどだけは100台）。文字の `brain OK` は、脳が止まっても5日残る。7180未満なら、`run_monitor` の「脳稼働」を見る
++（`!! BRAIN SILENT !!` は、止まってから5日たったという意味 → DOCKER.md参照）。
+ 
+ | - | COVERAGE.md | カバレッジ台帳（component × 不変条件 × 最後に攻撃したパス）。監査のたびに更新 | 🔎 現行 |
 diff --git a/fxsim/docs/product/FOR_OWNER.md b/fxsim/docs/product/FOR_OWNER.md
-index e4590fa..f6e14b5 100644
+index 72a6f77..d0cb5a4 100644
 --- a/fxsim/docs/product/FOR_OWNER.md
 +++ b/fxsim/docs/product/FOR_OWNER.md
-@@ -87,7 +87,7 @@ AIは、あなたが書いたときにしか返事ができません。利用枠
- 1. **fxsim（売買プログラム）を更新しない。** こちらが「fxsimを更新してください」と言うまで、PCで `git pull` を打たないでください。
-    （作りかけのものがPCに入るのを防ぐためです。今までの説明書に `git pull` と書いてあっても、合図を待ってください。Windows の更新は別の話で、下のとおりにお願いします。）
- 2. **Windows と MT5 を再起動・終了しない。PCの電源を切らない、スリープさせない。**
--   （PCが再起動したあと、MT5が証券会社につながらないまま1時間半ほどたつと、つながった瞬間に建玉が決済されるためです。11/16に実際に起きかけました。）
-+   （再起動のたびに、MT5に手でログインし直すまで売買が止まるためです。止まっているあいだも損切りの注文は証券会社の側に残り、5日までは建玉を切りません。）
-    - 例外は1つだけ：Windows Update に「再起動が必要です」と出たとき。下の「画面の前での再起動のしかた」のとおりに、月〜木の夜に行ってください。
-    - Docker Desktop が「更新があります」と出しても、押さずにそのままにしてください。
-    - 健康診断と `docker compose ps`・`docker compose logs` は、いつ使っても大丈夫です。`docker compose restart fx` と `docker compose up -d --build` は、困っていなければ打たないでください
-@@ -138,9 +138,9 @@ AIは、あなたが書いたときにしか返事ができません。利用枠
-   それも過ぎたら、何もせず、下の「週末や休みの間にPCが再起動していたら」に頼ります。
+@@ -4,22 +4,31 @@
  
- **③ 12/24(木)〜1/4(月)**：PC・Docker・MT5 をつけたまま、自分からは何もしない。ノートPCなら電源につないだまま、ふたを閉じない。この間は、こちらからも fxsim の更新をお願いしません。
--- **見るだけのお願い（各10秒）**：12/27(日) の夜と 1/3(日) の夜に、MT5の右下と、チャートの左上を見てください。右下に数字が出ていて、左上が `brain OK` で `more min` の前の数字が105以上なら、そのままで大丈夫です。
-+- **見るだけのお願い（各10秒）**：12/27(日) の夜と 1/3(日) の夜に、MT5の右下と、チャートの左上を見てください。右下に数字が出ていて、左上が `brain OK` で `more min` の前の数字が7180以上なら、そのままで大丈夫です。
-   違っていたら、下の「週末や休みの間にPCが再起動していたら」へ
--  （左上が105以上なのに、右下だけ「回線不通」のときは、PCは再起動していません。10分後にもう一度見て、直らなければ下の手順の2へ）。
-+  （左上が7180以上なのに、右下だけ「回線不通」のときは、PCは再起動していません。10分後にもう一度見て、直らなければ下の手順の2へ）。
- - ②でメモした日付が 1/4 以前だった（または一時停止できなかった）場合だけ：12/23(水) の夜と 12/30(水) の夜に、Windows Update の画面を見てください（見るだけ。無理なら、それぞれ前の日の夜に）。
-   「再起動が必要です」と出ていたら、その夜に「画面の前での再起動のしかた」で済ませます。出ていなくて［更新の一時停止］が押せるなら、「1週間」を押してください。
-   この場合は、12/28(月) と 1/4(月) の朝6時半にも、MT5を10秒見てください（月曜の明け方に再起動することがあるためです。11/16がそうでした）。
-@@ -173,7 +173,7 @@ AIは、あなたが書いたときにしか返事ができません。利用枠
- 0. 押す前に、見るだけ：
-    - MT5のパスワードが、すぐ出せる場所にある（ここには書かないでください。見つからないときは、再設定せずに、まず教えてください）
+ この紙で「こちら」は、作業をするAIのことです。「教えてください」は、AIとの会話に書く、という意味です。
+ AIは、あなたが書いたときにしか返事ができません。
+-**返事がないときは：何も再起動しない、手で売買しない、そのままにする。** 起きうるのは「安全装置が建玉（いま持っているポジション）を決済する」ところまでで、
+-損切りの注文は証券会社の側に残っています。
++**返事がないときは：何も再起動しない、手で売買しない、そのままにする。** 起きうるのは、売買プログラムが止まっている間（最長5日）、トレンドが終わっても
++建玉（いま持っているポジション）が残ることと、5日を過ぎて安全装置が建玉を決済することまでです。その間も、損切りの注文は証券会社の側に残っています。
+ 
+ ## 今日から守ってほしいこと（3つ）
+ 
+ 1. **fxsim（売買プログラム）を更新しない。** こちらが「fxsimを更新してください」と言うまで、PCで `git pull` を打たないでください。
+    （作りかけのものがPCに入るのを防ぐためです。Windows の更新は別の話で、下のとおりにお願いします。）
+ 2. **Windows と MT5 を再起動・終了しない。PCの電源を切らない、スリープさせない。**
+-   再起動のあと、MT5は自分ではログインできません。つながらないまま1時間半ほどたつと、つながった瞬間に建玉が決済されます（12/22に、これが起きたと見ています）。
++   再起動のあと、MT5は自分ではログインできません。つながらないあいだは、トレンドの終わりを見張るものがいません（守りは、証券会社の側の損切りの注文だけです）。
++   止まっていたことを理由に建玉が決済されるのは、5日を過ぎてからです（2027年1月の更新から。建てた直後や、古い建玉の一部は、今までどおり2時間ほどです）。
+    - 例外は1つだけ：Windows Update に「再起動が必要です」と出たとき。下の「画面の前での再起動のしかた」で、月〜木の夜に。
+    - Docker Desktop が「更新があります」と出しても、押さずにそのままにしてください。
+    - 健康診断と `docker compose ps`・`docker compose logs` は、いつ使っても大丈夫です。
+-     `docker compose restart fx`・`docker compose up -d --build`・`docker compose down` は、こちらが頼むまで打たないでください。
++     `docker compose restart fx`・`docker compose up -d --build`・`docker compose down` は、こちらが頼むまで打たないでください（下の「月・水・金」に書いた1回だけは別です）。
+ 3. **デモ口座と、2つ目のMT5は入れない。いま動いているMT5で、別の口座にログインしない。**
+    （売買プログラムが「建玉がなくなった」と勘違いし、元の口座に戻ったときに、本物の建玉を決済してしまうためです。）
+ 
++**月・水・金の夜に、10秒だけ、MT5を見てください**（止まっても、自分からは知らせてくれないためです）。
++右下に数字が出ていて、チャートの左上の `more min` の前の数字が**7180以上**なら、元気です。
++- 新しく建ててから20分ほどだけは、100台になります。20分後にもう一度見てください。ずっと100台のままなら、故障ではありませんが、そのまま教えてください。
++- 右下はつながっているのに、7180より小さくて減り続けているなら、止まっているのは売買プログラムだけです。
++  1回だけ `docker compose restart fx` を打ち、25分後にもう一度見てください。直らなければ、そのまま教えてください。
++- 右下が「回線不通」なら、下の「週末や休みの間にPCが再起動していたら」へ。
++- **前の「105以上」は、もう使わないでください**（止まって4日たっていても、105以上と出ます）。この版を入れる前と、前の版に戻したあとだけは、109〜119が元気な数字です。
++
+ ## MT5のログイン（6桁のコード）
+ 
+ OANDAは2026年10月31日から、MT5のログインに、パスワードのほかに**6桁のコード**を求めています
+@@ -71,32 +80,32 @@ OANDAは2026年10月31日から、MT5のログインに、パスワードのほ
+ 0. 押す前に、見るだけ。1つでも欠けていたら、再起動せずに、そのまま教えてください。
+    - MT5のパスワードと、コードの出るスマホが手元にある
     - MT5の右下に数字（通信量）が出ている（「回線不通」ではない）
 -   - チャートの左上が `brain OK` で、`more min` の前の数字が105以上
 +   - チャートの左上が `brain OK` で、`more min` の前の数字が7180以上
-    - チャートの左上の `pos` のあとの数字（例：`pos 0.03 lots` なら 0.03）を覚えておく
-    どれか欠けていたら、再起動せず、そのまま教えてください。返事がなければ、再起動はしないまま、次の月〜木の夜にもう一度0から。
+    - `pos` のあとの数字を覚えておく（例：`pos 0.03 lots` なら 0.03）
  1. Windows Update の画面の［今すぐ再起動］を押す。
-@@ -182,31 +182,31 @@ AIは、あなたが書いたときにしか返事ができません。利用枠
- 4. ［今すぐ再起動］を押してから15分以上たったら、MT5の右下とチャートの左上を**両方**見る。次の3つが全部そろったら、終わりです。
-    - 右下に数字が出ている（「回線不通」「無効な口座」ではない）
-    - 左上の `pos` のあとの数字が、押す前と同じ
--   - 左上が `brain OK` で、`more min` の前の数字が105以上
--   右下がつながっていないあいだは、左上が `brain OK` で数字が105以上でも、**終わりではありません**。3に戻ってログインし直し、できなければ5へ
-+   - 左上が `brain OK` で、`more min` の前の数字が7180以上
-+   右下がつながっていないあいだは、左上が `brain OK` で数字が大きくても、**終わりではありません**。3に戻ってログインし直し、できなければ5へ
-    （売買プログラムは、再起動のあと30〜40分は、MT5がつながっていなくても合図を書き続けることがあります。そのあと数字が減っていきます）。
-    健康診断で確かめるなら、「脳稼働」の行が🟢で「心拍 ○秒前」の数字が660より小さく、全体の判定が🟢か🟡なら合格です。全体が🔴のときは、合格にせず5へ。
- 5. ［今すぐ再起動］を押してから40分たっても4の3つが揃わないときは、何も再起動せず、MT5の右下・チャートの左上・健康診断の言葉を、そのまま教えてください。
+ 2. サインインして、MT5 と Docker Desktop が自分で開くのを数分待つ。開かなければ、いつものアイコンから開く。
+-3. MT5にログインする（上の「MT5のログイン」）。**再起動してから1時間以内に。**
+-4. 再起動してから**20分以上**たったら、MT5の右下とチャートの左上を**両方**見る。3つそろったら、終わりです。
++3. MT5にログインする（上の「MT5のログイン」）。**その夜のうちに。**
++4. 再起動してから**25分以上**たったら、MT5の右下とチャートの左上を**両方**見る。3つそろったら、終わりです。
+    - 右下に数字が出ている
+    - `pos` のあとの数字が、押す前と同じ
+-   - `brain OK` で、`more min` の前の数字が105以上
++   - `brain OK` で、`more min` の前の数字が7180以上
+    右下がつながっていないうちは、左上が `brain OK` でも**終わりではありません**。3に戻ってください。
+ 5. 40分たってもそろわないときは、何も再起動せず、MT5の右下・チャートの左上・健康診断の言葉を、そのまま教えてください。
     健康診断が「〜を再起動」「アルゴ取引をON」と言ってきても、その場では従わないでください（この場面では、原因を取り違えることが分かっています）。
--   1時間半を過ぎると、MT5がつながった瞬間に建玉が決済されることがあります。そのときも、手で買い直さないでください。
-+   5日を過ぎると、MT5がつながった瞬間に建玉が決済されることがあります（建てた直後の再起動なら2時間）。そのときも、手で買い直さないでください。
-    （週末に行っていて MT5 がつながらないときは、下の「週末や休みの間にPCが再起動していたら」の2へ。）
+    建玉が決済されていても、手で買い直さないでください。
  
--※ `brain OK` の数字は、売買プログラムが10分ごとに「あと120分は有効」と書き直す合図の残り時間です。元気なら109〜119の間を行き来します。
--売買プログラムが止まっていても、最後の合図から2時間は `brain OK` と出たままなので、**文字ではなく数字を見てください**。数字が大きくても、MT5の右下がつながっていなければ安心できません。
-+※ `brain OK` の数字は、売買プログラムが10分ごとに「あと7200分（5日）は有効」と書き直す合図の残り時間です。元気なら7189〜7199の間を行き来します。
-+新しく建ててから20分ほどだけは、100台になります（故障ではありません。20分後にもう一度見てください）。
-+売買プログラムが止まっていても、最後の合図から5日は `brain OK` と出たままなので、**文字ではなく数字を見てください**。数字が大きくても、MT5の右下がつながっていなければ安心できません。
- （プログラムの中身から導いた読み方で、実際の画面では、こちらでは確かめていません。①の「ついでに」で、見えたものを教えてください。）
+-※ `brain OK` の数字は、売買プログラムが10分ごとに「あと120分は有効」と書き直す合図の、残り時間です。元気なら109〜119の間を行き来します。
+-止まっていても、2時間は `brain OK` と出たままです。**文字ではなく、数字を見てください。**
++※ `brain OK` の数字は、売買プログラムが10分ごとに「あと7200分（5日）は有効」と書き直す合図の、残り時間です。元気なら7189〜7199の間を行き来します
++（新しく建ててから20分ほどだけは100台です）。止まっていても、5日は `brain OK` と出たままです。**文字ではなく、数字を見てください。**
  
- ### 週末や休みの間にPCが再起動していたら（平日の朝に気づいたときも同じです）
+ ### 週末や休みの間にPCが再起動していたら（平日に気づいたときも同じです）
  
--（サインインしたあと、MT5が閉じている／MT5の右下が「回線不通」／チャートの左上が `BRAIN SILENT`、または `brain OK` でも数字が105より小さい、のどれかなら、これです）
-+（サインインしたあと、MT5が閉じている／MT5の右下が「回線不通」／チャートの左上が `BRAIN SILENT`、または `brain OK` でも数字が7180より小さい、のどれかなら、これです）
+-MT5が閉じている／右下が「回線不通」／左上が `BRAIN SILENT` か、数字が105より小さい、のどれかなら、これです。
++MT5が閉じている／右下が「回線不通」／左上が `BRAIN SILENT` か、数字が7180より小さい、のどれかなら、これです。
  
  1. あわてて何も再起動しない。手で決済も買い直しもしない。
- 2. サインインして、MT5 と Docker Desktop が開いていなければ、いつものアイコンから開く（開いていれば、そのまま。閉じない）。右下が「回線不通」なら、**気づいたらすぐ**、
-    ［ファイル］→［取引口座にログイン］で、いつもの口座にログインし直す（パスワードが要ります。サーバーの欄は、いつもの「Live」の付くもの）。
--   - 相場が開くのは、月曜の朝7時ごろです（3月中旬〜11月上旬は6時ごろ）。開くまで15分以上あれば、たいてい間に合います。
--   - 15分を切っているときや、もう開いているときも、ログインはしてください（つながないままだと、建玉を見張るものがいなくなります）。その瞬間に建玉が決済されることがありますが、
--     故障ではなく、もともとの安全装置の動きです。買い直さずに、売買プログラムの次の判断を待ってください。
-+   - 相場がもう開いていても、ログインしてください（つながないままだと、トレンドの終わりを見張るものがいなくなります）。止まっていたのが5日以内なら、建玉はそのまま続きます。
-+     5日を超えていると、その瞬間に建玉が決済されることがありますが、故障ではなく、もともとの安全装置の動きです。買い直さずに、売買プログラムの次の判断を待ってください。
-    - 日曜の夜でログインできないときは、月曜の朝、相場が開く30分前までに、もう一度だけ試してください。できなくても、MT5は開いたままにしてください。
--3. 15分待って、右下と左上を両方見る。右下に数字が出ていて、左上が `brain OK` で数字が105以上なら、終わりです。
-+3. 15分待って、右下と左上を両方見る。右下に数字が出ていて、左上が `brain OK` で数字が7180以上なら、終わりです。
-    右下が「回線不通」のままなら、左上の数字が大きくても終わりではありません（2へ戻る）。
-    右下がつながっているのに `pos` のあとが 0.00 なら、建玉は決済されています。故障ではありません。買い直さないでください。
- 4. 数字が小さいまま・`BRAIN SILENT` のままなら、何も再起動せず、画面に出ている言葉をそのまま教えてください。返事が来る前に相場が開いて決済されても、買い直さないでください。
+ 2. サインインして、MT5 と Docker Desktop が閉じていれば、いつものアイコンから開く。右下が「回線不通」なら、**気づいたらすぐ**ログインする（上の「MT5のログイン」）。
+-   - 相場が開くのは、月曜の朝7時ごろです（3月中旬〜11月上旬は6時ごろ）。その15分以上前にログインできれば、たいてい建玉は残ります。
+-   - 間に合わなくても、ログインはしてください。つながった瞬間に建玉が決済されることがありますが、故障ではなく、いまの安全装置の動きです。
+-3. 20分待って、上の「画面の前での再起動のしかた」の4と同じ所を見る。
++   - 止まっていたのが5日以内なら、止まっていたことを理由に決済されることはありません。その間に損切りに当たっていたり、トレンドが終わっていたりすれば、決済されます（正しい動きです）。
++   - 5日を超えていると、つながった瞬間に建玉が決済されることがあります。故障ではなく、安全装置の動きです。
++3. 25分待って、上の「画面の前での再起動のしかた」の4と同じ所を見る。
+    `pos` のあとが 0.00 なら、建玉は決済されています。買い直さず、売買プログラムの次の判断を待ってください。
+ 4. 数字が小さいまま・`BRAIN SILENT` のままなら、何も再起動せず、画面に出ている言葉をそのまま教えてください。
+ 
 diff --git a/fxsim/docs/product/guide/BAR_SPEC.md b/fxsim/docs/product/guide/BAR_SPEC.md
-index ada2dcc..e822694 100644
+index ada2dcc..ead090f 100644
 --- a/fxsim/docs/product/guide/BAR_SPEC.md
 +++ b/fxsim/docs/product/guide/BAR_SPEC.md
-@@ -81,7 +81,7 @@ M0で作る。項目ごとに1行：**番号・名前・状態・証拠の区分
+@@ -81,9 +81,9 @@ M0で作る。項目ごとに1行：**番号・名前・状態・証拠の区分
  - **A8 ハザード表。**「金を失う」「建玉が無保護になる」「検証済みの戦略と違う売買をする」「所有者が誤った行動を取る」に至る経路を列挙し、
    ハザード ↔ 不変条件 ↔ 検査 の対応に空欄がない（`docs/product/HAZARDS.md`。M3で作り始め、マイルストーンごとに更新する）。
    `COVERAGE.md` にホスト層（Windows・MT5のログイン・Docker）の行とセキュリティの不変条件を足し、`never` の欄をゼロにする（M10の関門）。
 -- **A9 端末側の停止からの復帰で、フェイルセーフが健全な建玉を決済しない。**（11/16の修正そのもの。分類⑤＋⑥、M5。）
 +- **A9 端末側の停止からの復帰で、フェイルセーフが健全な建玉を決済しない。**（2027-01：EAは変えず、脳が書く期限を「ストップの付いた保有」だけ5日にする形で先に入れた。`COVERAGE.md` の0d。EAの側の規則は未着手。）（11/16の修正そのもの。分類⑤＋⑥、M5。）
    「EA自身が未接続・未ログインだった間に期限が切れた」場合の規則を、結果を見る前に文書化し、`COVERAGE.md` に不変条件として足す。
-   前提は所有者の決定（`OWNER.md` の「M5の前に尋ねること」）。所有者が「今のまま即決済」を選んだら対象外にし、C1・C3・C4で知らせるだけにする。
+-  前提は所有者の決定（`OWNER.md` の「M5の前に尋ねること」）。所有者が「今のまま即決済」を選んだら対象外にし、C1・C3・C4で知らせるだけにする。
++  前提は所有者の決定（`OWNER.md` の「M5の前に尋ねること」）。所有者が「即決済に戻す」を選んだら対象外にし、C1・C3・C4で知らせるだけにする。
    *証拠*：(1) 11/16の平日版の再生が、同じロット・同じ識別子・決済の試行ゼロで終わる。(2) 対照：脳が本当に死んでいれば「期限＋決めた猶予」以内に決済される／
+   復帰後も盲目が続けば、決めた上限時間以内に決済される／決済済みの建玉を買い直す経路がない（I3を弱めない）。(3) ゴールデンのうち変わるのは「既知の不良」の札を付けた
+   11/16のトレースだけで、差分を1行ずつ確認してある。(4) デモ口座のドリル：デモ側のMT5を落とし、期限が切れた後に戻して、建玉が残り決済の試行がない（所有者のPCで採る記録）。
+@@ -140,7 +140,7 @@ M0で作る。項目ごとに1行：**番号・名前・状態・証拠の区分
+   （心拍の判断に使うのは別の⑤の変更）。*証拠*：全596休場と週中の欠落で誤検出ゼロ、という基準を結果を見る前に決めておく。
+ - **C7 リリースと更新。** リリースはタグ。動いている版（コミット）が、ログ・状態ファイル・健康診断・画面に出る。コードはイメージに焼き、
+   作業ツリーが黙って本番にならない。1コマンドの更新が「事前点検 → 適用 → 新しい版の心拍を確認 → だめなら前の版へ」を行う。所有者のPCでテストは走らせない。
+-  更新が断る条件：盲目中、12/24〜1/4のような休場をまたぐ期間、期限の残りが60分未満、状態ファイルが凍結。自動の巻き戻しは**1回だけ**
++  更新が断る条件：盲目中、12/24〜1/4のような休場をまたぐ期間、最後の心拍が30分より古い（保有の期限は5日あるので、残りの時間では判定できない）、状態ファイルが凍結。自動の巻き戻しは**1回だけ**
+   （戻した版でも心拍が出なければ、原因は版ではなく環境なので、それ以上は再起動せず、通知して止まる）。巻き戻すのは**コードだけ**で、DB・シグナル・ロックは戻さない
+   （古いDBを戻すと、古いFLATが復元されて健全な建玉が決済されうる）。脳とEAの、動作を確かめた組み合わせの一覧を1ファイルで持ち、それより古い版へは戻さない。
+   1つ前のイメージを変わらない名前で残す。リリースごとに、版Nが書いたDBを版N−1が同じ状態（intent・stop・seq）に復元できることをテストし、
 diff --git a/fxsim/docs/product/guide/EA.md b/fxsim/docs/product/guide/EA.md
 index 0c118c1..7e01dc5 100644
 --- a/fxsim/docs/product/guide/EA.md
@@ -285,7 +403,7 @@ index 0c118c1..7e01dc5 100644
     「回線不通」のままなら、`FOR_OWNER.md` の「週末や休みの間にPCが再起動していたら」の手順に移る。週末のMT5の再起動は R6(e) が禁じている形であり、
     この付け替えの中で起きうる最悪の場合である、と所有者に先に伝える。
 diff --git a/fxsim/docs/product/guide/OWNER.md b/fxsim/docs/product/guide/OWNER.md
-index 90e2d8d..7e64305 100644
+index 2b39d4a..4734326 100644
 --- a/fxsim/docs/product/guide/OWNER.md
 +++ b/fxsim/docs/product/guide/OWNER.md
 @@ -15,9 +15,9 @@
@@ -296,14 +414,17 @@ index 90e2d8d..7e64305 100644
 -  （`more min` の前の数字が105以上＝直近15分以内に心拍があった）。**数字だけでも足りない**：再起動の直後、脳がEAの古い状態行を先に読むと、MT5が未接続でも猶予の間は心拍を書く。
 -  だから合格は「MT5の右下がつながっている」「`pos` の数字が前と同じ」「数字が105以上」の3つが揃ったときだけ。健康診断なら「脳稼働」の行の「心拍 ○秒前」（再起動から12分以上たってから、660未満）。
 +- **確かめ方を、所有者が読み違えない形で渡す。** MT5のチャートの `brain OK` は、脳が止まっていても最後の心拍から5日は出たままである。見るのは文字ではなく数字
-+  （`more min` の前の数字が7180以上＝直近20分以内に心拍があった。新しく建ててから20分ほどだけは100台になる）。**数字だけでも足りない**：再起動の直後、脳がEAの古い状態行を先に読むと、MT5が未接続でも猶予の間は心拍を書く。
++  （`more min` の前の数字が7180以上＝直近20分以内に心拍があった。だから、再起動の後の確認は25分以上待つ。新しく建ててから20分ほどだけは100台になる）。**数字だけでも足りない**：再起動の直後、脳がEAの古い状態行を先に読むと、MT5が未接続でも猶予の間は心拍を書く。
 +  だから合格は「MT5の右下がつながっている」「`pos` の数字が前と同じ」「数字が7180以上」の3つが揃ったときだけ。健康診断なら「脳稼働」の行の「心拍 ○秒前」（再起動から12分以上たってから、660未満）。
    総合判定は、健全でも最初の60日は🟡である。
  - 外部のサービスを勧めるときは、名前を記憶から挙げない。選ぶ基準（無料の範囲、日本のスマホで使える、残高などの金額がPCの外に出ない、新しく作るアカウントの数）を示し、
    いまの規約と料金を確かめてから名前を出す。
-@@ -184,7 +184,7 @@ A（おすすめ）証券会社の側に損切りの注文が残っていると
+@@ -185,9 +185,9 @@
+ 「MT5が長く止まっていて、つながり直したときの動きを決めてください。
+ A（おすすめ）証券会社の側に損切りの注文が残っていると確かめられたら、売買プログラムの次の確認（10分以内）を待ってから決める。待つ間に相場が逆に動いても、
  損は損切りの位置までです（いまの建玉なら最大で約○円。休み明けに値段が飛んで始まったときは、それより大きくなりえます）。
- B 今のまま、つながった瞬間に決済する。健全な建玉でも切られ、買い直すときの大きさが決め直されます。
+-B 今のまま、つながった瞬間に決済する。健全な建玉でも切られ、買い直すときの大きさが決め直されます。
++B 5日の猶予をやめて、つながった瞬間に決済する形に戻す。健全な建玉でも切られ、買い直すときの大きさが決め直されます。
  練習用の環境で試した結果：○○。
 -誰も見張っていない状態が続いてよい時間（いまは約2時間）は変えません。変える提案をするときは、数字と理由を添えて、あらためてお聞きします。」
 +誰も見張っていない状態が続いてよい時間（いまは5日）は変えません。変える提案をするときは、数字と理由を添えて、あらためてお聞きします。」
@@ -311,9 +432,18 @@ index 90e2d8d..7e64305 100644
  **M7の前の文面（点検プログラムの登録）**
  
 diff --git a/fxsim/docs/product/guide/PITFALLS.md b/fxsim/docs/product/guide/PITFALLS.md
-index 91259bf..a01ff2c 100644
+index 91259bf..b8730f1 100644
 --- a/fxsim/docs/product/guide/PITFALLS.md
 +++ b/fxsim/docs/product/guide/PITFALLS.md
+@@ -20,7 +20,7 @@
+ ## 脳の中の「表示だけ」
+ 
+ - ループの `try` の中で例外が出ると、その回の心拍の書き込みまで飛ばされる。
+-- ファイルの先頭に足した import が失敗すると、脳はロックを取る前に落ち、再起動を繰り返す。その間にEAが決済する。import はガードの内側で、遅延して行う。
++- ファイルの先頭に足した import が失敗すると、脳はロックを取る前に落ち、再起動を繰り返す。その間はトレンドの終わりを見張るものがいなくなり、5日後（約定を見ていない注文などは2時間後）にEAが決済する。import はガードの内側で、遅延して行う。
+ - `except BaseException` で囲むと、停止シグナルによる終了まで飲み込む。捕まえるのは `Exception` だけ。
+ - 表示の関数がファイル・DB・ネットワークを読んだり待ったりすると、ループが止まり、心拍が止まり、ロックが古くなる。
+ - 表示のために、注文経路の関数の戻り値・引数・状態ファイルを読む回数を変えたくなる（型のある「盲目の理由」を返す、原因を調べるために1回多く読む）。どちらも③′ではなく④である。
 @@ -42,7 +42,7 @@
  
  ## 起動・compose・リリース
@@ -323,24 +453,44 @@ index 91259bf..a01ff2c 100644
  - compose の変更は、再起動では効かない。作り直した時だけ効く。「閉じた」と報告する前に、効いたことを `docker compose ps` で見る。
  - dashboard のポートをこのPC限定にしても、Cloudflare のトンネル経由の閲覧は閉じない（トンネルは compose の内側から届く）。家のWi-Fiからの閲覧は閉じる。
  - サービスごとに環境変数を絞るとき、脳に要る変数を落とすと本番が変わる。`docker compose config` の前後を比べる。
+@@ -75,6 +75,6 @@
+ - 所有者は「推奨」をそのまま選ぶ。推奨に数字と代償が書かれていなければ、それは承認ではない（R1の承認として数えない）。
+ - 「週1回まで」「2回まで」のような約束は、安全のために破る場面がありうる。約束ではなく目安として伝え、超えるときは理由を先に言う。
+ - 所有者が善意でやること（更新を今日一時停止する、デモ口座を先に作る、PCを再起動して確かめる）が、事故の引き金になる。やってほしくないことは、最初に、理由つきで言う。
+-- MT5のチャートの `brain OK` は、脳が止まっていても最後の心拍から2時間は出たままである。健康診断の「脳稼働」🟢も、心拍が30分古くなるまで出る。「出ていれば終わり」と書かない（数字で言う）。数字だけでも足りない：再起動の直後は、MT5が未接続でも心拍が新しく見えることがある。MT5の接続と建玉の数字を併せて確かめさせる。
++- MT5のチャートの `brain OK` は、脳が止まっていても最後の心拍から5日は出たままである。健康診断の「脳稼働」🟢も、心拍が30分古くなるまで出る。「出ていれば終わり」と書かない（数字で言う）。数字だけでも足りない：再起動の直後は、MT5が未接続でも心拍が新しく見えることがある。MT5の接続と建玉の数字を併せて確かめさせる。
+ - こちらからは声をかけられない。「連絡してください」で終わる手順は、返事が来ない場面（利用枠が切れている、月曜の朝6時40分）で所有者を立ち往生させる。返事がないときの既定を書く。
+ - 日付の計算は、コードと同じだけ間違える。「平日」は金曜を含む。「月〜木」は休場の前夜（12/24・12/31）を含む。一時停止の期限は、次の月例の更新の日に重なる。機械で検算する。
 diff --git a/fxsim/docs/product/guide/RELEASE.md b/fxsim/docs/product/guide/RELEASE.md
-index 98bf747..8da55b0 100644
+index 98bf747..3952ec7 100644
 --- a/fxsim/docs/product/guide/RELEASE.md
 +++ b/fxsim/docs/product/guide/RELEASE.md
-@@ -115,7 +115,7 @@ M4より前に本番へ届けるもの（M1・M2・前倒しの項目）は、
+@@ -115,7 +115,9 @@ M4より前に本番へ届けるもの（M1・M2・前倒しの項目）は、
     - この形は、**最初のリリースより前に**、リポジトリの複製の上（GitHub Actions のコンテナ）で、失敗する場合（ハッシュの打ち間違い、管理下のファイルが書き換わっている場合）も含めて
       通しで演習し、記録を `evidence/` に残す。
  3. **時間の枠を書く**：「適用から20分で下の確認が揃わなければ戻す。戻して20分で揃わなければ、そのまま連絡する。**PCとMT5は再起動しない。**
 -   脳が動かないままでも、起きるのは『1時間半〜2時間後にEAが建玉を決済する』（設計どおりのフェイルセーフ）までで、損切りの注文はブローカーの側に残っている。」
 +   脳が動かないままでも、建玉は証券会社の側の損切り注文が守り、起きるのは『5日後にEAが建玉を決済する』（設計どおりのフェイルセーフ）までである。」
++   **r11 を最初に入れるときだけは「約2時間後」と書く**（そのとき立っている注文は、前の脳が書いた120分の期限のものだから）。
++   同じメッセージに「前の『105以上』は、もう使わないでください。入れたあとは7180以上、入れる前と戻したあとは109〜119が元気な数字です」と書く。
  4. 所有者の手順には**必ずサービス名**をつける。サービス名なしの `docker compose up -d` と `--build` は、依存を変えるリリース（④）以外では書かない。
     dashboard だけで済む変更は、**脳（fx）を再起動しない**。
  5. 適用してよい時は§5。
 diff --git a/fxsim/scripts/run_ai_bridge.py b/fxsim/scripts/run_ai_bridge.py
-index 350c6a1..d9d29e7 100644
+index 350c6a1..89c5a38 100644
 --- a/fxsim/scripts/run_ai_bridge.py
 +++ b/fxsim/scripts/run_ai_bridge.py
-@@ -169,7 +169,7 @@ FLAT_EPS = 0.01
+@@ -105,7 +105,8 @@ def _load_bars(instrument: str, granularity: str, sma_n: int, history_csv: str):
+     ONE freshness rule, ONE plausibility rule, so the two can never disagree
+     about the data source. Returns None when the feed can't be trusted this
+     tick; callers must skip, never guess (and the resident loop's
+-    stop-liveness heartbeat then fails the book safe within the signal TTL).
++    stop-liveness heartbeat then fails the book safe within the life of the
++    standing line, _line_ttl_s).
+ 
+     `feed` ends with the live price; `closed` holds only finished bars, and
+     the trend SIGNAL, the conviction ramp and the ATR come from it alone. The
+@@ -169,7 +170,7 @@ FLAT_EPS = 0.01
  # an update really reached the running container: a failed `docker compose up
  # -d --build` leaves the OLD brain trading, and the documented test run passed
  # either way (review of dae5183). Bump with every change to the order path.
@@ -349,7 +499,7 @@ index 350c6a1..d9d29e7 100644
  
  # Container clock vs the MT5 terminal's clock (reported in the status file).
  # WSL2's clock stops during Windows sleep and is not resynced on resume; a lag
-@@ -489,6 +489,50 @@ def _status_frozen(ea_now, last_ea_time) -> bool:
+@@ -489,6 +490,50 @@ def _status_frozen(ea_now, last_ea_time) -> bool:
      return ea_now is not None and last_ea_time is not None and ea_now == last_ea_time
  
  
@@ -400,15 +550,16 @@ index 350c6a1..d9d29e7 100644
  def _settle_adopted_book(pos: float, stop_price, mint=None, ea_exec_seq: int = 0):
      """Settle a restored LONG that carries no order id, against a TRUSTED book
      reading (a probe that passed the freshness gates — never a raw status read:
-@@ -688,6 +732,29 @@ def _restore_state(granularity: str = "H1") -> tuple[Optional[str], Optional[flo
+@@ -688,6 +733,30 @@ def _restore_state(granularity: str = "H1") -> tuple[Optional[str], Optional[flo
          return None, None, 0.0
  
  
 +def _restore_entry_stop(granularity: str = "H1") -> Optional[float]:
 +    """After a restart: the stop the restored LONG was OPENED with, or None. The
 +    opening row is the newest one of the unbroken run of long decisions that was
-+    sized against an empty book (`fresh` in decide_once). An unknown book size
-+    or an unreadable row says None, which only costs the long life."""
++    sized against an empty book (`fresh` in decide_once). An unknown book size,
++    an unreadable row, or a book that had to be settled without an order id says
++    None, which only costs the long life."""
 +    try:
 +        rid = _find_run(granularity)
 +        for s in reversed(db.load_signals(rid) if rid is not None else []):
@@ -418,7 +569,7 @@ index 350c6a1..d9d29e7 100644
 +                return None
 +            comp = s.get("components")
 +            comp = json.loads(comp) if isinstance(comp, str) else (comp or {})
-+            if comp.get("position_lots") is None:
++            if comp.get("position_lots") is None or comp.get("trigger") == "restart-settle":
 +                return None
 +            if float(comp["position_lots"]) < FLAT_EPS:
 +                return float(comp["stop_price"]) if comp.get("stop_price") else None
@@ -430,13 +581,14 @@ index 350c6a1..d9d29e7 100644
  def build_context(instrument: str, candles, status: dict, granularity: str = "D") -> dict:
      df = enrich(candles_to_df(candles))
      last = df.iloc[-1]
-@@ -740,12 +807,15 @@ def decide_once(cfg: Settings, instrument: str, max_risk: float, max_lots: float
+@@ -740,12 +809,20 @@ def decide_once(cfg: Settings, instrument: str, max_risk: float, max_lots: float
                  history_csv: str, trader: AITrader, dry: bool, trigger: str,
                  granularity: str = "D", sma_n: int = 90,
                  prev_stop: Optional[float] = None, seq: int = 0,
 -                expires_at: Optional[int] = None) -> Optional[dict]:
 +                expires_at: Optional[int] = None,
-+                hold_expires_at: Optional[int] = None) -> Optional[dict]:
++                hold_expires_at: Optional[int] = None,
++                expect_lots: Optional[float] = None) -> Optional[dict]:
      """One full decision. Returns {"action","lots","stop","fresh","seq"} or None
      if the bridge wasn't ready. "stop" is the protective stop the resident loop
      must enforce (new on fresh entries, carried on holds, None when flat).
@@ -444,11 +596,88 @@ index 350c6a1..d9d29e7 100644
 -    the EA does not treat it as a new entry, anything else mints a fresh one."""
 +    the EA does not treat it as a new entry, anything else mints a fresh one.
 +    `hold_expires_at` replaces `expires_at` on a line that re-asserts a hold
-+    under the caller's own order id (see _line_ttl_s); a new order never gets it."""
++    under the caller's own order id (see _line_ttl_s); a new order never gets it.
++    `expect_lots` is the book the caller's trusted probe saw. The status is read
++    again here, and one odd reading (a torn row, a stop filled in between, a
++    position not loaded yet) must not turn a hold into a new full-size order. An
++    exit is right whatever the book reads, so it does not wait for that."""
      status = bridge.read_status()
      if status is None or (status.get("equity") or 0) <= 0:
          print("[ai] waiting for EA status (balance/equity). Is SteadyBridge attached & synced?",
-@@ -924,8 +994,11 @@ def decide_once(cfg: Settings, instrument: str, max_risk: float, max_lots: float
+@@ -771,6 +848,11 @@ def decide_once(cfg: Settings, instrument: str, max_risk: float, max_lots: float
+     trend_up = sig_close > ma
+     trend_txt = (f"close {sig_close:.3f} {'>' if trend_up else '<'} SMA{sma_n} {ma:.3f}"
+                  f" (live {price:.3f})")
++    if (trend_up and expect_lots is not None
++            and abs(float(status.get("position_lots") or 0.0) - expect_lots) >= FLAT_EPS / 2):
++        print(f"[ai] ({trigger}) the book reads {status.get('position_lots')} lots, a moment ago "
++              f"{expect_lots:.2f} — deciding at the next look", flush=True)
++        return None
+ 
+     factors: list = []; plan = ""
+     ai_view: dict = {}
+@@ -826,9 +908,20 @@ def decide_once(cfg: Settings, instrument: str, max_risk: float, max_lots: float
+         run_id = _find_run(granularity)
+         eq_hist = ([e["equity"] for e in db.load_equity(run_id)] if run_id is not None else [])
+     else:
+-        run_id = _ongoing_run(balance, trader.model, max_risk, granularity)
+-        db.record_equity(run_id, now, balance, equity, price)
+-        eq_hist = [e["equity"] for e in db.load_equity(run_id)]
++        run_id, eq_hist = None, []
++        try:
++            run_id = _ongoing_run(balance, trader.model, max_risk, granularity)
++            db.record_equity(run_id, now, balance, equity, price)
++            eq_hist = [e["equity"] for e in db.load_equity(run_id)]
++        except Exception as exc:
++            # Nothing is OPENED without its record: a restart reads the stop and
++            # the re-entry mark from it. An exit or a hold does not wait for a
++            # full disk or a locked file: the standing line now lives for days,
++            # so the EA's fail-safe no longer stands in for it after two hours.
++            if action == "LONG" and not holding:
++                raise
++            print(f"[ai] CRITICAL: the account row was not recorded ({exc}); the decision goes "
++                  f"out anyway", flush=True)
+     eq_hist = eq_hist or [equity]
+     # Drawdown brake: OFF by default since Round-4 — the equivalence audit
+     # backtested this live-only layer for the first time and it cost -4.3pp
+@@ -883,18 +976,24 @@ def decide_once(cfg: Settings, instrument: str, max_risk: float, max_lots: float
+         stop_price = prev_stop
+ 
+     if not dry:
+-        db.record_signal(run_id, now, instrument, "combined", direction,
+-                         conviction * direction, reason,
+-                         {"action": action, "conviction": conviction, "trend_up": trend_up,
+-                          "cadence": "closed-bar",      # run_monitor judges the run from here (Round-9)
+-                          "risk_used": risk_used, "brake": round(brake, 3),
+-                          "eff_leverage": round(eff_leverage, 2), "stop_price": stop_price,
+-                          "target_lots": lots, "position_lots": status.get("position_lots", 0.0),
+-                          "factors": factors, "plan": plan, "trigger": trigger,
+-                          # the AI's own view, recorded even when advisory — this
+-                          # is the forward dataset that can prove/disprove the
+-                          # veto skill before authority is (re)granted
+-                          **ai_view})
++        try:
++            db.record_signal(run_id, now, instrument, "combined", direction,
++                             conviction * direction, reason,
++                             {"action": action, "conviction": conviction, "trend_up": trend_up,
++                              "cadence": "closed-bar",      # run_monitor judges the run from here (Round-9)
++                              "risk_used": risk_used, "brake": round(brake, 3),
++                              "eff_leverage": round(eff_leverage, 2), "stop_price": stop_price,
++                              "target_lots": lots, "position_lots": status.get("position_lots", 0.0),
++                              "factors": factors, "plan": plan, "trigger": trigger,
++                              # the AI's own view, recorded even when advisory — this
++                              # is the forward dataset that can prove/disprove the
++                              # veto skill before authority is (re)granted
++                              **ai_view})
++        except Exception as exc:
++            if fresh:
++                raise                     # as above: no new position without its record
++            print(f"[ai] CRITICAL: the decision was not recorded ({exc}); it goes out anyway",
++                  flush=True)
+     stop_txt = f" stop {stop_price:.3f}" if stop_price else ""
+     binder = (locals().get("sizing_why") or {}).get("binder")
+     if binder == "leverage":
+@@ -924,8 +1023,11 @@ def decide_once(cfg: Settings, instrument: str, max_risk: float, max_lots: float
          # The resident passes its skew-corrected EXP so that no line it writes
          # is ever EXP-less: a decision line without EXP stood as a
          # time-unbounded order the EA executed whenever it returned (round-6c).
@@ -461,7 +690,7 @@ index 350c6a1..d9d29e7 100644
          print(f"[ai] wrote signal: {action} {lots:.2f} (seq {out_seq})", flush=True)
      return {"action": action, "lots": lots, "stop": stop_price, "fresh": fresh,
              "seq": out_seq}
-@@ -961,6 +1034,10 @@ def main() -> None:
+@@ -961,6 +1063,10 @@ def main() -> None:
                      help="heartbeat expiry on the signal file (EXP token; a "
                           "heartbeat-aware EA fails safe to FLAT if this brain "
                           "dies). 0 disables the token")
@@ -472,7 +701,7 @@ index 350c6a1..d9d29e7 100644
      ap.add_argument("--calendar-mode", default="file", help="file | anthropic (refresh schedule)")
      ap.add_argument("--once", action="store_true")
      ap.add_argument("--dry", action="store_true")
-@@ -996,7 +1073,7 @@ def main() -> None:
+@@ -996,7 +1102,7 @@ def main() -> None:
      print(f"[ai] resident. model={trader.model} max_risk={args.max_risk} "
            f"daily_gap={args.daily_gap_h}h event_window={args.event_window_min}m "
            f"poll={args.poll}s gate_cd={args.gate_cooldown_min}m veto_ttl={args.veto_ttl_h}h "
@@ -481,7 +710,7 @@ index 350c6a1..d9d29e7 100644
      last_gate = 0.0
      # The closed bar during which the book was last stopped or closed outside
      # a gate decision. No decision may re-open the book until a NEWER closed
-@@ -1083,7 +1160,8 @@ def main() -> None:
+@@ -1083,7 +1189,8 @@ def main() -> None:
      # is withheld so the EA's EXP fail-safe can flatten the book (Round-4: the
      # old heartbeat attested "alive" even while the stop check was down, making
      # the fail-safe unreachable exactly when it was needed). At the default
@@ -491,7 +720,7 @@ index 350c6a1..d9d29e7 100644
      blind_grace_s = max(3 * args.poll, 60)
      entry_attempts = 0
      entry_backoff_until = 0.0
-@@ -1100,6 +1178,25 @@ def main() -> None:
+@@ -1100,6 +1207,25 @@ def main() -> None:
      lock_fail = 0            # consecutive unproven lock heartbeats
      buildless_streak = 0     # consecutive build-less rows after a six-column EA
      ttl_s = int(args.signal_ttl_min * 60)
@@ -517,7 +746,7 @@ index 350c6a1..d9d29e7 100644
  
      while True:
          try:
-@@ -1112,6 +1209,7 @@ def main() -> None:
+@@ -1112,6 +1238,7 @@ def main() -> None:
                  cal_day = now.date(); acted_events.clear()
                  cal = _safe_calendar(args.calendar_mode, args.instrument, cal)
  
@@ -525,11 +754,14 @@ index 350c6a1..d9d29e7 100644
              probe = _trend_gate(args.instrument, args.granularity, args.sma, args.history)
              trigger = None
              # Blind means NO scheduled decision, whatever made it blind
-@@ -1164,6 +1262,23 @@ def main() -> None:
+@@ -1164,8 +1291,31 @@ def main() -> None:
                      skip_scheduled = True
                      skew_samples = 0
                  last_ea_time = ea_now
++            exit_due = probe is not None and (
++                not trend_up or (stop_price is not None and price <= stop_price < price * 1.03))
 +            if (probe is not None and intent == "LONG" and pos < FLAT_EPS and first_empty is None
++                    and not exit_due
 +                    and (seen_long or settle_pending
 +                         or (order_seq > 0 and int(st.get("exec_seq") or 0) >= order_seq))):
 +                # The position that should be there is not in the status. Either
@@ -539,7 +771,8 @@ index 350c6a1..d9d29e7 100644
 +                # gates, over a healthy position. An empty book cannot get emptier,
 +                # and the heartbeat re-asserts an id the EA has executed (it opens
 +                # nothing), so look again. One poll only (I11), and the re-entry
-+                # rule below counts from THIS look, so nothing gets later.
++                # rule below counts from THIS look, so nothing gets later. When the
++                # rule wants out anyway, FLAT is right in both cases: no second look.
 +                empty_at = (_time.time(), st.get("_bar_t"))
 +                print(f"[ai] the position is missing from the EA status (stop filled, closed by "
 +                      f"hand, or not loaded yet) — believing it only if the next look agrees",
@@ -548,8 +781,12 @@ index 350c6a1..d9d29e7 100644
 +                skip_scheduled = True
              if probe is not None:
                  last_probe_ok = _time.time()
++                # when the position was first seen gone: this look, or the one before
++                gone_t, gone_bar = first_empty or (last_probe_ok, st.get("_bar_t"))
                  # What the EA itself reports (round-6b). Trusted because the
-@@ -1185,6 +1300,7 @@ def main() -> None:
+                 # probe passed the same freshness gates as the bars.
+                 ea_exec_seq = int(st.get("exec_seq") or 0)
+@@ -1185,6 +1335,7 @@ def main() -> None:
                                f"stays honest, but fix it: `wsl --shutdown` then restart "
                                f"Docker Desktop.", flush=True)
                  ea_build = st.get("build")
@@ -557,20 +794,23 @@ index 350c6a1..d9d29e7 100644
                  if ea_build != bridge.EA_BUILD_EXPECTED:
                      print(f"[ai] WARNING: EA build is "
                            f"{ea_build or 'unknown (pre-r6b: no build column)'}, this brain "
-@@ -1275,6 +1391,7 @@ def main() -> None:
-                 # downtrend. Re-entry, if warranted, must go through a fresh
-                 # gate decision like any other entry.
-                 if intent == "LONG" and seen_long and pos < FLAT_EPS:
-+                    seen_t, seen_bar = first_empty or (_time.time(), st.get("_bar_t"))
-                     print(f"[ai] book closed EXTERNALLY (broker SL / fail-safe / manual) "
-                           f"while intent was LONG {intent_lots:.2f} — adopting FLAT; "
-                           f"a fresh gate decision may re-enter", flush=True)
-@@ -1289,14 +1406,14 @@ def main() -> None:
+@@ -1202,8 +1353,8 @@ def main() -> None:
+                         # A restored LONG over an EMPTY book was closed outside
+                         # this brain (a broker SL while it was down): the same
+                         # re-entry rule as any external close (third review).
+-                        reentry_bar = st.get("_bar_t")
+-                        last_gate = _time.time()
++                        reentry_bar = gone_bar
++                        last_gate = gone_t
+                     try:                          # visible to diagnose_live / run_monitor
+                         st_settle = bridge.read_status()   # never reuse `st`: it is the
+                         if st_settle and (st_settle.get("balance") or 0) > 0:   # probe's
+@@ -1289,14 +1440,14 @@ def main() -> None:
                                               {"action": "FLAT", "trigger": "external-close",
                                                "stop_price": stop_price, "price": price,
                                                "low": st.get("_low2"),
 -                                              "reentry_bar": _iso(st.get("_bar_t"))})
-+                                              "reentry_bar": _iso(seen_bar)})
++                                              "reentry_bar": _iso(gone_bar)})
                      except Exception as exc:
                          print(f"[ai] external-close DB record failed: {exc}", flush=True)
                      intent, intent_lots, stop_price = "FLAT", 0.0, None
@@ -578,21 +818,23 @@ index 350c6a1..d9d29e7 100644
                      order_seq = _next_seq(order_seq, ea_exec_seq)   # the standing order is void
 -                    last_gate = _time.time()      # cooldown before any re-entry
 -                    reentry_bar = st.get("_bar_t")
-+                    last_gate = seen_t            # cooldown before any re-entry
-+                    reentry_bar = seen_bar
++                    last_gate = gone_t            # cooldown before any re-entry
++                    reentry_bar = gone_bar
  
                  # Round-4 chaos (d): a restored stop IMPLAUSIBLY far above the
                  # market (stale-era record) must be discarded, not "hit" — else
-@@ -1373,7 +1490,7 @@ def main() -> None:
+@@ -1373,7 +1524,9 @@ def main() -> None:
                                    args.history, trader, args.dry, trigger,
                                    granularity=args.granularity, sma_n=args.sma,
                                    prev_stop=stop_price, seq=max(order_seq, ea_exec_seq),
 -                                  expires_at=(int(_time.time() + clock_skew) + ttl_s) if ttl_s > 0 else None)
-+                                  expires_at=line_exp(ttl_s), hold_expires_at=hold_exp())
++                                  expires_at=line_exp(ttl_s),
++                                  hold_expires_at=hold_exp() if intent == "LONG" else None,
++                                  expect_lots=pos if probe is not None else None)
                  if res is not None:
                      order_seq = res["seq"]
                      intent = res["action"]
-@@ -1381,6 +1498,7 @@ def main() -> None:
+@@ -1381,6 +1534,7 @@ def main() -> None:
                      stop_price = res["stop"]
                      if res["action"] != "LONG" or res.get("fresh"):
                          seen_long = False     # new order: fill not yet observed
@@ -600,7 +842,7 @@ index 350c6a1..d9d29e7 100644
                      if trigger.startswith("gate"):
                          last_gate = _time.time()
                      else:
-@@ -1418,21 +1536,22 @@ def main() -> None:
+@@ -1418,21 +1572,22 @@ def main() -> None:
              # Guards: never write "LONG 0.00" (reads as close-everything);
              # STOP-LIVENESS — while LONG and blind past the grace, WITHHOLD the
              # heartbeat so the EXP lapses and the EA flattens: an unsupervised
@@ -627,7 +869,7 @@ index 350c6a1..d9d29e7 100644
                                      sl=stop_price if intent == "LONG" else None,
                                      seq=order_seq)
          except Exception as exc:
-@@ -1444,15 +1563,16 @@ def main() -> None:
+@@ -1444,15 +1599,16 @@ def main() -> None:
              # running brain, inviting the second writer the lock exists to
              # prevent (round-5). The write is now CHECKED: if we can no longer
              # prove the lock is ours, we are not the single writer, and the
@@ -648,6 +890,46 @@ index 350c6a1..d9d29e7 100644
                      _record_blocked(lock_fail * args.poll, "lock heartbeat failing")
              else:
                  lock_fail = 0
+diff --git a/fxsim/scripts/run_monitor.py b/fxsim/scripts/run_monitor.py
+index f848555..285c68d 100644
+--- a/fxsim/scripts/run_monitor.py
++++ b/fxsim/scripts/run_monitor.py
+@@ -210,13 +210,16 @@ def _brain_liveness() -> dict:
+     writes. Nothing read this before round-7 — the only brain signal was the
+     age of the newest DB row, and a brain wedged before the resident loop
+     writes no rows at all, so a 68-hour outage looked like a quiet market."""
+-    out = {"signal_age_s": None, "expired": None}
++    out = {"signal_age_s": None, "expired": None, "long_left_s": None}
+     try:
+         path = bridge.common_files_dir() / bridge.SIGNAL_FILE
+         out["signal_age_s"] = datetime.now(timezone.utc).timestamp() - path.stat().st_mtime
+         sig = bridge.read_signal()
+         if sig and sig.get("expires_at"):
+-            out["expired"] = datetime.now(timezone.utc).timestamp() > float(sig["expires_at"])
++            left = float(sig["expires_at"]) - datetime.now(timezone.utc).timestamp()
++            out["expired"] = left < 0
++            if sig.get("action") == "LONG":
++                out["long_left_s"] = left
+     except OSError:
+         pass
+     return out
+@@ -341,7 +344,7 @@ def main() -> None:
+     trend_basis = live_pos = None
+     _bars = []
+     liveness = {"missing": False, "age_s": None, "legacy": False}
+-    brain = {"signal_age_s": None, "expired": None}
++    brain = {"signal_age_s": None, "expired": None, "long_left_s": None}
+     bars_age = bars_count = bars_need = bars_limit = None
+     if args.kind == "fx":
+         cfg = Settings(granularity=args.granularity, trend_sma=args.sma)
+@@ -365,6 +368,7 @@ def main() -> None:
+         bars_limit_h=bars_limit,
+         brain_signal_age_s=brain["signal_age_s"], signal_expired=brain["expired"],
+         last_decision_age_s=_last_decision_age_s(rid), blocked_on_lock=_blocked_on_lock(rid),
++        long_left_s=brain.get("long_left_s"),
+         kind=args.kind,
+         segment=_closed_bar_segment(rid, equity) if args.kind == "fx" else None)
+ 
 diff --git a/fxsim/tests/test_ai_bridge.py b/fxsim/tests/test_ai_bridge.py
 index b737450..8831812 100644
 --- a/fxsim/tests/test_ai_bridge.py
@@ -697,10 +979,10 @@ index b737450..8831812 100644
          assert max(gaps) <= 1300, max(gaps)         # one beat per poll, all the way through
 diff --git a/fxsim/tests/test_backed_hold.py b/fxsim/tests/test_backed_hold.py
 new file mode 100644
-index 0000000..b098aee
+index 0000000..a453597
 --- /dev/null
 +++ b/fxsim/tests/test_backed_hold.py
-@@ -0,0 +1,406 @@
+@@ -0,0 +1,632 @@
 +"""An outage must not cost a healthy position (docs/audit/2026-12-22.md).
 +
 +The real resident loop (scripts.run_ai_bridge.main) runs over real bridge files
@@ -816,9 +1098,11 @@ index 0000000..b098aee
 +        book, n = self.ea.lots, len(self.ea.actions)
 +        if not self._synced():
 +            self.ea.lots = 0.0
-+        seen = self.ea.lots
++        seen, ids = self.ea.lots, (self.ea.exec_seq, self.ea.exec_key)
 +        self.ea.tick(self.dir, now=int(self.t))
 +        new = [a for a in self.ea.actions[n:] if not a.startswith(("held", "adopt"))]
++        if self._in(self.out + self.shut) and any(a.startswith(("buy", "add")) for a in new):
++            self.ea.exec_seq, self.ea.exec_key = ids    # CommitExec only follows a filled order
 +        if self._in(self.out):
 +            self.ea.lots, new = book, []                # nothing reaches the broker
 +        elif self._in(self.shut) and new:
@@ -939,11 +1223,21 @@ index 0000000..b098aee
 +    """The brain orders an entry and dies with the terminal before the EA's next
 +    tick. Hours later the terminal is back: the stale entry must not execute."""
 +    w = World(tmp_path, monkeypatch, up, lots=0.0)
-+    w.out = [(T0 + 1.0, T0 + 9 * H)]                  # logged out from the first tick on
-+    bridge.write_signal("LONG", 0.05, seq=int(T0), sl=159.0,
-+                        expires_at=int(T0) + 7200)     # what a fresh decision writes
++    w.out = [(T0 + 1.0, T0 + 9 * H)]                  # logged out before the EA's next tick
++    w.brain(30.0 / H)                                 # decides, writes the entry, and dies
++    entry = w.lines[-1]
++    assert entry["action"] == "LONG" and entry["ttl"] <= 7200 and entry["seq"] > w.ea.exec_seq
 +    w.no_brain(12.0)
 +    assert w.ea.lots == 0.0 and not w.did("buy"), w.events
++
++
++def test_the_world_would_show_a_stale_entry(tmp_path, monkeypatch):
++    """The control for the test above: the same order with a five-day life IS bought at the login."""
++    w = World(tmp_path, monkeypatch, up, lots=0.0)
++    w.out = [(T0 + 1.0, T0 + 9 * H)]
++    bridge.write_signal("LONG", 0.05, seq=int(T0), sl=159.0, expires_at=int(T0) + 5 * 86_400)
++    w.no_brain(12.0)
++    assert [round((t - T0) / H, 1) for t, _ in w.did("buy")] == [9.0], w.events
 +
 +
 +def test_life_of_every_line_around_an_entry_and_an_exit(tmp_path, monkeypatch):
@@ -988,6 +1282,28 @@ index 0000000..b098aee
 +    assert len(longs) >= 5 and all(ln["ttl"] <= 7200 for ln in longs), longs[-1]
 +    if case == "re-armed":
 +        assert longs[-1]["sl"] and w.ea.sl == longs[-1]["sl"]         # it did get a stop
++
++
++BACKED = dict(intent="LONG", seen_long=True, trend_up=True, stop_price=158.0, entry_stop=158.0,
++              order_seq=7, ea_exec_seq=7, ea_build=bridge.EA_BUILD_EXPECTED)
++
++
++@pytest.mark.parametrize("change,long_life", [
++    ({}, True), ({"ea_exec_seq": 9}, True), ({"stop_price": 158.0004}, True),
++    ({"intent": "FLAT", "seen_long": False, "trend_up": False, "stop_price": None, "entry_stop": None,
++      "order_seq": 0, "ea_exec_seq": 0, "ea_build": None}, True),
++    ({"intent": None}, False), ({"seen_long": False}, False), ({"trend_up": False}, False),
++    ({"stop_price": None}, False), ({"stop_price": 0.0, "entry_stop": 0.0}, False),
++    ({"stop_price": -1.0, "entry_stop": -1.0}, False), ({"entry_stop": None}, False),
++    ({"entry_stop": 158.001}, False), ({"entry_stop": 157.999}, False),
++    ({"order_seq": 0, "ea_exec_seq": 0}, False), ({"ea_exec_seq": 6}, False),
++    ({"ea_build": None}, False), ({"ea_build": "r5-old"}, False)])
++def test_which_line_may_live_long(change, long_life):
++    """One condition at a time: each of them alone must keep the short life."""
++    k = {**BACKED, **change}
++    assert R._line_ttl_s(7200, 432_000, **k) == (432_000 if long_life else 7200)
++    assert R._line_ttl_s(7200, 3600, **k) == 7200            # never shorter than the short life
++    assert R._line_ttl_s(0, 432_000, **k) == 0               # the token is disabled altogether
 +
 +
 +@pytest.mark.parametrize("rows,expect", [
@@ -1041,6 +1357,26 @@ index 0000000..b098aee
 +    assert w.did("closeall")[0][0] <= T0 + 25.5 * H
 +
 +
++@pytest.mark.parametrize("why", ["trend", "stop"])
++def test_an_exit_that_is_due_does_not_wait_for_a_second_look(tmp_path, monkeypatch, why):
++    """The first look after the login shows no position (not loaded yet) and the
++    rule wants out. The brain, or the PC, dies right after that look: the line it
++    leaves must be FLAT, not another five days of LONG."""
++    def price(h):
++        if why == "stop":
++            return up(h) if h < 24.9 else 157.9       # through the stop, trend still up
++        return up(h) if h < 8 else max(159.0, up(8) - 0.3 * (h - 8))
++    w = World(tmp_path, monkeypatch, price, sl=158.0, out=[(5.0, 25.0)], sync_lag_s=900)
++    if why == "stop":                                 # the broker's own stop is out of the picture
++        w.ea.sl = 0.0
++        monkeypatch.setattr(w.ea, "_valid_sl", lambda sl: 0.0)
++    w.brain(5.0)
++    w.brain(25.0 + 610 / H)                           # one look at the live terminal, then nothing
++    assert w.lines[-1]["action"] == "FLAT", w.lines[-1]
++    w.no_brain(26.0)
++    assert w.ea.lots == 0.0 and w.did("closeall"), w.events
++
++
 +def _one_empty_row(w, at_h):
 +    """The status reads "no position" for the one export the brain sees at at_h."""
 +    real = w._export
@@ -1064,6 +1400,33 @@ index 0000000..b098aee
 +    w.brain(6.0)
 +    assert w.ea.lots == 0.05 and not w.events, w.events
 +    assert {(ln["action"], ln["seq"]) for ln in w.lines} == {("LONG", w.seq0)}
++
++
++def test_only_two_empty_readings_in_a_row_count(tmp_path, monkeypatch):
++    """Empty, there, empty again: two unrelated odd readings are not a close."""
++    w = World(tmp_path, monkeypatch, up, sl=158.0)
++    _one_empty_row(w, 3.0)
++    _one_empty_row(w, 3.0 + 1200 / H)
++    w.brain(6.0)
++    assert w.ea.lots == 0.05 and not w.events, w.events
++
++
++@pytest.mark.parametrize("case", ["no-order-id", "three-column-ea"])
++def test_one_empty_reading_right_after_a_restart(tmp_path, monkeypatch, case):
++    """The first look of a restarted brain, when it has no order id to go by, or
++    under an old EA that reports none: the position must still be there after it."""
++    w = World(tmp_path, monkeypatch, up, sl=158.0,
++              build=None if case == "three-column-ea" else bridge.EA_BUILD_EXPECTED)
++    if case == "no-order-id":
++        bridge.write_signal("LONG", 0.05, sl=158.0, expires_at=int(T0) + 7200)
++        w.no_brain(0.6)
++        _one_empty_row(w, 0.7)
++        w.no_brain(0.7)
++    else:                                             # seen open first: nothing else attests it
++        _one_empty_row(w, 0.5)
++    w.brain(1.9)
++    assert w.ea.lots == 0.05 and not w.did("closeall"), w.events
++    assert not any(ln["action"] == "FLAT" for ln in w.lines)
 +
 +
 +def test_a_manual_close_is_adopted_at_the_second_look_and_never_re_bought_by_a_heartbeat(
@@ -1093,6 +1456,151 @@ index 0000000..b098aee
 +    assert T0 + 3.5 * H <= w.did("buy")[0][0] <= T0 + 3.7 * H, w.events
 +
 +
++def test_a_stale_stop_far_above_the_price_is_not_an_exit_that_is_due(tmp_path, monkeypatch):
++    """An old record left a stop 6% above the market. It is discarded, never "hit"
++    (Round-4 chaos (d)) — also when the first look shows no position yet."""
++    w = World(tmp_path, monkeypatch, up, sl=158.0, out=[(0.5, 1.5)], sync_lag_s=300)
++    db.record_signal(R._find_run("H1"), datetime.fromtimestamp(T0 - 60, U), "USD_JPY", "combined", 1, 0.0,
++                     "hold", {"action": "LONG", "trigger": "daily", "position_lots": 0.05,
++                              "stop_price": 170.0})
++    w.no_brain(1.0)
++    w.brain(4.0)                                      # first live look 1.5 h, position loaded 5 min later
++    assert w.ea.lots == 0.05 and not w.did("closeall"), w.events
++    assert w.lines[-1]["sl"] and w.lines[-1]["sl"] < 160.2
++
++
++def test_a_settled_book_counts_from_the_first_look_and_stays_short_lived(tmp_path, monkeypatch):
++    """A restored LONG without an order id. (a) Its stop filled while the brain was
++    down: the re-entry waits for the bar after the FIRST look, not the second.
++    (b) The position is there: no line of ours provably opened it, and one more
++    restart must not turn it into a backed hold."""
++    w = World(tmp_path, monkeypatch, up, sl=158.0)
++    bridge.write_signal("LONG", 0.05, sl=158.0, expires_at=int(T0) + 10 * 3600)
++    w.ea.lots, w.ea.exec_key = 0.0, "LONG 0.050 SL 158.00000"
++    w.no_brain(3.45)                                  # first look 3.45 h, the bar closes at 3.5 h
++    w.brain(5.0)
++    assert T0 + 3.5 * H <= w.did("buy")[0][0] <= T0 + 3.85 * H, w.events
++
++
++def test_a_settled_position_never_becomes_a_backed_hold(tmp_path, monkeypatch):
++    w = World(tmp_path, monkeypatch, up, sl=158.0)
++    bridge.write_signal("LONG", 0.05, sl=158.0, expires_at=int(T0) + 7200)
++    w.brain(2.0)
++    w.brain(4.0)
++    longs = [ln for ln in w.lines if ln["action"] == "LONG" and ln["seq"]]
++    assert longs[-1]["t"] > T0 + 3.5 * H and w.ea.exec_seq == longs[-1]["seq"]
++    assert all(ln["ttl"] <= 7200 for ln in longs), longs[-1]
++
++
++@pytest.mark.parametrize("found", ["torn-smaller", "gone", "appeared"])
++def test_a_decision_acts_only_on_the_book_the_poll_saw(tmp_path, monkeypatch, found):
++    """decide_once reads the status again. A cut row, a stop filled between the
++    two reads, or a position that loads between them must not become an order."""
++    w = World(tmp_path, monkeypatch, up, lots=0.0 if found == "appeared" else 0.15, sl=158.0)
++    if found == "appeared":
++        rid = db.create_run(mode="live", instrument="USD_JPY", granularity="H1", initial_balance=1.0,
++                            params={"system": "steady-ai", "model": "none"})
++        db.record_signal(rid, datetime.fromtimestamp(T0 - 7200, U), "USD_JPY", "combined", 0, 0.0, "stop",
++                         {"action": "FLAT", "trigger": "stop", "position_lots": 0.05})
++    real, n = bridge.read_status, {}
++
++    def read(*a, **k):
++        st = real(*a, **k)
++        n[w.t] = n.get(w.t, 0) + 1
++        if st and n[w.t] > 1:                         # every re-read inside the same poll
++            st["position_lots"] = {"torn-smaller": 0.1, "gone": 0.0, "appeared": 0.05}[found]
++        return st
++    monkeypatch.setattr(bridge, "read_status", read)
++    w.brain(4.0)
++    assert not w.did("buy") and not w.did("add") and not w.did("reduce"), w.events
++    if found != "appeared":
++        assert {(ln["action"], ln["lots"], ln["seq"]) for ln in w.lines} == {("LONG", 0.15, w.seq0)}
++    else:
++        assert all(ln["action"] == "FLAT" for ln in w.lines), w.lines[-1]
++
++
++def test_an_exit_goes_out_whatever_the_second_reading_says(tmp_path, monkeypatch):
++    def price(h):
++        return up(h) if h < 6 else max(158.6, up(6) - 0.25 * (h - 6))
++    exits = []
++    for odd in (False, True):
++        d = tmp_path / str(odd)
++        d.mkdir()
++        with monkeypatch.context() as mp:
++            w = World(d, mp, price, sl=158.0)
++            real, n = bridge.read_status, {}
++
++            def read(*a, **k):
++                st = real(*a, **k)
++                n[w.t] = n.get(w.t, 0) + 1
++                if odd and st and n[w.t] > 1:
++                    st["position_lots"] = 0.0
++                return st
++            mp.setattr(bridge, "read_status", read)
++            w.brain(20.0)
++            exits.append(w.did("closeall")[0][0])
++    assert exits[0] == exits[1]
++
++
++@pytest.mark.parametrize("broken", ["record_equity", "record_signal", "load_equity", "list_runs"])
++def test_an_exit_does_not_wait_for_the_database(tmp_path, monkeypatch, broken):
++    """Disk full, file locked or malformed: the trend ends and the exit goes out at
++    the same poll as with a healthy file. Before the long life the EA's fail-safe
++    stood in after two hours; now that would take five days."""
++    import sqlite3
++
++    def price(h):
++        return up(h) if h < 6 else max(158.6, up(6) - 0.25 * (h - 6))
++    exits = []
++    for sick in (False, True):
++        d = tmp_path / str(sick)
++        d.mkdir()
++        with monkeypatch.context() as mp:
++            w = World(d, mp, price, sl=158.0)
++            real = getattr(db, broken)
++
++            def flaky(*a, **k):
++                if sick and w.t > T0 + 5 * H:         # the running brain meets a sick file
++                    raise sqlite3.OperationalError("database or disk is full")
++                return real(*a, **k)
++            mp.setattr(db, broken, flaky)
++            w.brain(20.0)
++            assert w.ea.lots == 0.0 and not w.did("expire"), w.events
++            exits.append(w.did("closeall")[0][0])
++    assert exits[0] == exits[1]
++
++
++def test_nothing_is_opened_without_its_record(tmp_path, monkeypatch):
++    import sqlite3
++    for broken in ("record_equity", "record_signal"):
++        d = tmp_path / broken
++        d.mkdir()
++        with monkeypatch.context() as mp:
++            w = World(d, mp, up, lots=0.0)
++
++            def fail(*a, **k):
++                raise sqlite3.OperationalError("database or disk is full")
++            mp.setattr(db, broken, fail)
++            w.brain(4.0)
++            assert not w.did("buy") and not any(ln["action"] == "LONG" for ln in w.lines), broken
++
++
++@pytest.mark.parametrize("restart", [False, True])
++def test_a_bar_that_closes_between_the_looks_is_the_newer_bar(tmp_path, monkeypatch, restart):
++    """Stopped at 3.2 h, first look 3.33 h, the bar closes at 3.5 h, second look 3.5 h.
++    That bar is newer than the one of the first look, so the re-entry waits only for
++    the cooldown (15 min from the first look) — also when the brain restarts there."""
++    def price(h):
++        return up(h) if h < 3.2 or h > 3.25 else 157.5
++    w = World(tmp_path, monkeypatch, price, sl=158.0)
++    if restart:
++        w.brain(3.51)                                 # dies right after adopting the close
++    w.brain(5.0)
++    assert min(ln["t"] for ln in w.lines if ln["action"] == "FLAT") == T0 + 3.5 * H
++    buy = (w.did("buy")[0][0] - T0) / H
++    assert (3.75 <= buy < 3.95) if restart else (3.66 < buy < 3.70), w.events
++
++
 +def test_the_whole_line_never_grants_an_open_or_an_increase(tmp_path, monkeypatch):
 +    """Whatever carries the long life carries an id the EA has already executed."""
 +    w = World(tmp_path, monkeypatch, up, lots=0.0, out=[(9.0, 13.0)], sync_lag_s=45)
@@ -1107,3 +1615,64 @@ index 0000000..b098aee
 +    w.brain(9.0)
 +    w.brain(20.0)
 +    assert executed and all(executed)
+diff --git a/fxsim/tests/test_monitor.py b/fxsim/tests/test_monitor.py
+index 9ae04f3..88ef46c 100644
+--- a/fxsim/tests/test_monitor.py
++++ b/fxsim/tests/test_monitor.py
+@@ -1,4 +1,5 @@
+ import math
++from datetime import datetime, timezone
+ 
+ from app import monitor
+ from app.monitor import GREEN, RED, YELLOW
+@@ -216,6 +217,50 @@ def test_health_check_judges_a_christmas_closure_by_the_brains_rule(monkeypatch)
+     assert seen["trend_basis"] == "LONG"
+ 
+ 
++def test_nobody_watching_a_long_is_named_with_the_time_left():
++    """Since r11 a held position outlives its brain by up to five days while the
++    chart says "brain OK": the health check must say that the trend's end is not
++    being watched, and how long the standing order still lives."""
++    def watch(**kw):
++        r = _report(actions=["LONG"], live_position="LONG", trend_basis="LONG", **kw)
++        return [c for c in r["checks"] if c["name"] == "見張り"]
++    for left, says in ((4.6 * 86_400, "あと4.6日"), (90_000, "あと1.0日"), (40_000, "あと11時間"),
++                       (3_600, "あと60分")):
++        got = watch(brain_signal_age_s=5_000.0, long_left_s=left)
++        assert len(got) == 1 and got[0]["flag"] == monitor.RED and says in got[0]["msg"], got
++    assert not watch(brain_signal_age_s=60.0, long_left_s=431_900.0)      # the heart beats
++    assert not watch(brain_signal_age_s=5_000.0, long_left_s=None)        # a FLAT line, or none
++    assert not watch(brain_signal_age_s=500_000.0, long_left_s=-60.0)     # run out: the EA has closed
++    assert not watch(brain_signal_age_s=None, long_left_s=400_000.0)      # nothing known about the heart
++
++
++def test_time_left_is_read_from_the_standing_long_line_only(tmp_path, monkeypatch):
++    import scripts.run_monitor as M
++    from app import bridge
++    monkeypatch.setenv("MT5_COMMON_FILES", str(tmp_path))
++    now = datetime.now(timezone.utc).timestamp()
++    assert M._brain_liveness()["long_left_s"] is None                     # no file
++    bridge.write_signal("LONG", 0.05, sl=150.0, seq=7, expires_at=int(now) + 1_000)
++    b = M._brain_liveness()
++    assert 900 < b["long_left_s"] <= 1_000 and b["expired"] is False
++    bridge.write_signal("LONG", 0.05, sl=150.0, seq=7, expires_at=int(now) - 1_000)
++    b = M._brain_liveness()
++    assert -1_100 < b["long_left_s"] < 0 and b["expired"] is True
++    bridge.write_signal("FLAT", 0.0, expires_at=int(now) + 1_000)
++    b = M._brain_liveness()
++    assert b["long_left_s"] is None and b["expired"] is False
++
++
++def test_an_empty_book_under_a_long_decision_mentions_a_stop_just_filled():
++    """The brain believes a missing position on its second look (10-20 minutes)."""
++    def msg(decision, position):
++        r = _report(actions=[decision], live_position=position, trend_basis=decision,
++                    ea_status_age_s=20.0, bars_age_h=1.0)
++        return next(c for c in r["checks"] if c["name"] == "執行一致" and c["flag"] == monitor.RED)["msg"]
++    assert "損切りの直後なら20分ほどで消える" in msg("LONG", "FLAT")
++    assert "損切りの直後" not in msg("FLAT", "LONG")
++
++
+ def test_clock_skew_is_named():
+     r = _report(actions=["LONG"], live_position="LONG", ea_status_age_s=-7200.0)
+     assert any(c["name"] == "時計" and "wsl --shutdown" in c["msg"] for c in r["checks"])
