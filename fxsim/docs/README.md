@@ -31,7 +31,7 @@
 ## 日常でこれだけ覚えれば運用できる
 
 ```powershell
-cd C:\Users\penan\claude-code-book-template\fxsim
+cd ~\claude-code-book-template\fxsim
 git pull                                   # 更新の取り込み
 docker compose restart fx                  # 反映（再ビルドの案内があった時は docker compose up -d --build）
 docker compose ps                          # 生きているか（PC再起動後は必ず）

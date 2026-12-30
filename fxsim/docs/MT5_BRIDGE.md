@@ -18,7 +18,7 @@ OANDA MT5 端末ビルドが新しすぎて `MetaTrader5` Python パッケージ
 1. MT5 → **ツール → MetaQuotes Language Editor**（MetaEditor）を開く
 2. ナビゲータの **Experts** を右クリック →「新規フォルダ」不要、`SteadyBridge.mq5` を
    `MQL5\Experts\` に置く：
-   - エクスプローラで `C:\Users\penan\claude-code-book-template\fxsim\mt5_ea\SteadyBridge.mq5` を
+   - エクスプローラで `%USERPROFILE%\claude-code-book-template\fxsim\mt5_ea\SteadyBridge.mq5` を
    - MT5データフォルダ（MT5の **ファイル → データフォルダを開く**）の `MQL5\Experts\` にコピー
 3. MetaEditorで `SteadyBridge.mq5` を開き **コンパイル（F7）**。エラー0を確認。
 
@@ -35,7 +35,7 @@ OANDA MT5 端末ビルドが新しすぎて `MetaTrader5` Python パッケージ
 ## 3. Python の頭脳を動かす
 別の管理者PowerShellで：
 ```powershell
-cd C:\Users\penan\claude-code-book-template\fxsim
+cd ~\claude-code-book-template\fxsim
 git pull
 # まず安全確認（判断するが signal は書かない＝発注されない）
 py -3.12 -m scripts.run_bridge --once --dry

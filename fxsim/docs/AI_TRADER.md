@@ -52,7 +52,7 @@
 
 ## 使い方
 ```powershell
-cd C:\Users\penan\claude-code-book-template\fxsim
+cd ~\claude-code-book-template\fxsim
 git pull
 
 # まず1回・ドライラン（Opusに聞くが発注しない）

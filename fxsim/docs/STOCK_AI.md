@@ -11,7 +11,7 @@ auの審査待ちで本物のkabuステーションがまだ無くても、**仕
 合成の株価（実ティッカー）＋メモリ内の信用ポートフォリオで、選定→株数算出→発注→
 建玉→評価損益→ダッシュボードまで一通り回る。**実データ・実約定ではないシミュレーション**。
 ```powershell
-cd C:\Users\penan\claude-code-book-template\fxsim
+cd ~\claude-code-book-template\fxsim
 git pull
 # 8サイクル回す（既定＝無料のルールベース選定。APIクレジットを使わない）
 py -3.12 -m scripts.run_stock_ai --sim --sim-steps 8 --exclude 7518,9719,8053
@@ -48,7 +48,7 @@ kabuステーション(常駐) ──REST──▶ Python(Opus判断・サイジ
 
 ## 使い方
 ```powershell
-cd C:\Users\penan\claude-code-book-template\fxsim
+cd ~\claude-code-book-template\fxsim
 git pull
 
 # 検証環境・ドライラン（Opusに聞くが発注しない）

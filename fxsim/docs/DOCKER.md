@@ -22,14 +22,14 @@ ANTHROPIC_API_KEY=sk-ant-...
 FXSIM_FUND_MODE=stub        # 実ニュースのOpusファンダを使うなら anthropic
 
 # MT5 の共有フォルダ（FXブリッジが読み書きする）。スラッシュは「/」で書く：
-MT5_COMMON_FILES_HOST=C:/Users/penan/AppData/Roaming/MetaQuotes/Terminal/Common/Files
+MT5_COMMON_FILES_HOST=C:/Users/<ユーザー名>/AppData/Roaming/MetaQuotes/Terminal/Common/Files
 ```
 ※ `MT5_COMMON_FILES_HOST` を入れないと、FXブリッジは空フォルダを見て「待機」になる
 （dashboard と株 sim は動く）。
 
 ## 3. 起動（これだけ）
 ```powershell
-cd C:\Users\penan\claude-code-book-template\fxsim
+cd ~\claude-code-book-template\fxsim
 docker compose up -d --build
 ```
 - `dashboard`（監視）と `fx`（FX自動売買）が立ち上がる。
@@ -113,7 +113,7 @@ Dockerは**放置すると静かに容量を食う**。Windowsでは全部WSL2�
 
 ```powershell
 # 0) compose を触るコマンドは必ず fxsim ディレクトリで（yml はここにある）
-cd C:\Users\penan\claude-code-book-template\fxsim
+cd ~\claude-code-book-template\fxsim
 
 # 1) まず何がどれだけ使っているか見る（RECLAIMABLE が回収可能な量）
 docker system df
