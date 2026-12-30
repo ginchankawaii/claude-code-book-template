@@ -1,9 +1,8 @@
 作りかけのパッチ：止まっても、健全な建玉を切らない（脳の印 r11-2027-01）
 
-状態：書きかけ。1回目の独立の点検（5人）のうち、出そろった2人（所有者の目、損得）の指摘を直した版。残り3人と、2回目の点検、所有者の承認はまだ。
-当てる先：21baae1（下のファイルがこのコミットと同じなら、それより後の先頭でもよい）
-出す順番：先に ③の2つ（health-mt5-login.patch、deposits-not-profit.patch）。**その2つを当てた後では、このままでは当たらない**
-（app/monitor.py・scripts/run_monitor.py・tests/test_monitor.py の3つが重なる）。③の2つが固まったら、その上に作り直して、もう一度点検する。
+状態：書きかけ。1回目の独立の点検（5人のうち、最後まで終わった2人＝所有者の目、損得）の指摘を直し、③の2つの上に作り直した版。2回目の点検と、所有者の承認はまだ。
+当てる先：9a88aee か、下のファイルが変わっていない後の先頭に、**先に ③の2つ（health-mt5-login.patch → deposits-not-profit.patch の順）を当てたもの**。
+その2つより先には当たらない（app/monitor.py・scripts/run_monitor.py・tests/test_monitor.py・手引きが重なる）。
 分類：⑤（注文経路の動きが変わる）。出すときは、これだけを1回のリリースで出す。
 
 変わる動きは5つ：
@@ -30,31 +29,32 @@
 - MT5の端末の変数が消え、かつ停止中に損切りされていると、EAが同じ注文を買い直しうる。その時間が2時間から5日に延びる。
 - 2回の点検のあいだに読めない点検がはさまると、損切りの後の入り直しが最大1時間遅れることがある（直していない。まれで、額も小さい）。
 - 8分ほどつながって、また切れて、またつながる、という動きが、ちょうど点検と重なると、2回続けて「無い」と見えて切ることがある。
+- 起動の直後に、立っている合図のファイルを1回だけ読み損ねると、その建玉の期限は、次に建て直すまで120分のままになる（今と同じ動き。害は増えない）。
 
 確かめていないこと：コンパイル済みのEA、ログアウト中の状態ファイルの中身（建玉0・純資産0と仮定）、本物のMT5での再ログイン。
 入金の条件のイとウは、この版で数え直しになる。
-出す日にすること：FOR_OWNER.md の期日の過ぎた部分を消す。最初の1回だけは、新しい脳が動かなければ約2時間で決済されると書く（前の脳の期限が残っているため）。
+出す日にすること：FOR_OWNER.md の次の更新の日付（2/10・3/10）を見直す。最初の1回だけは、新しい脳が動かなければ約2時間で決済されると書く（前の脳の期限が残っているため）。
 
 当てた後の SHA-256：
 c5d56a7e056665de03ef0ad3e824900a77f4cfc14bfff0883a1a8eb4b3ec515f  fxsim/app/bridge.py
-b160949b08b2aacd1fddd840cc89fcad81e3480ef334acbe64fc299d068c609d  fxsim/app/monitor.py
+c3eb07ab2ce6671094d0f99be85a540e822975569e90f4b403e9615424ce9d3a  fxsim/app/monitor.py
 4d63617ecc66cc0b48ebe387cf2cd6c14b22b8dcf7ddfb4d4f9b8ac88ca937c9  fxsim/docs/AI_TRADER.md
 a7965cd61c82e4dd629acf46388a27c41bf6f03b90033d4f2db9ec0573f37b3b  fxsim/docs/COVERAGE.md
 eb671ca7639a165aa7c1372dbba65a0641a230e4760250c4e8fb3739f5d992ae  fxsim/docs/DOCKER.md
 9f0d64dcab692d96c317ef464392e5709a1a6c8a778ec978db5bc5a5ce89c2e8  fxsim/docs/OVERVIEW.md
-6536275bf2f6594703660087525be3a37cc6d486f989593021b27df91deb24c9  fxsim/docs/PRODUCT_PROMPT.md
+86c6051358cba52710d91aba82c6322aa307ed62143d2f428de2e7ae531f178d  fxsim/docs/PRODUCT_PROMPT.md
 a8b97fc34a5405842dd2dc9967a830e0ded37c8eaca8f58c84c5a8b5130a9e73  fxsim/docs/README.md
-6a395b474071f2c55d1460781ecfd93f9b7e2dc5a2f670b64b130f21d8ab959d  fxsim/docs/product/FOR_OWNER.md
+6d0f219573aa6eb413836e26ea0927059af0d1b6e29517eee76969fe1bcfdd57  fxsim/docs/product/FOR_OWNER.md
 f9b6902c9c1357f461c9f35a8bfea59818eb5e3214d1701b8e672d5b20df8b1e  fxsim/docs/product/guide/BAR_SPEC.md
-b03f2c2e13d3f235f12d54f771ac230f52929f0cb85633371fe6519979e5564f  fxsim/docs/product/guide/EA.md
-6f37d77fda2dc4befb05401a0d525f42fc77202802874399b82cbd5b342c975d  fxsim/docs/product/guide/OWNER.md
+ddc8fdbd92afa243721f0e5fa5925b48981bb7116af8eac0d7011937b13715c1  fxsim/docs/product/guide/EA.md
+bcf86c5485047da1f9c2d517cfd1d2a0417b2a05b8824f2b3e804c171778ea80  fxsim/docs/product/guide/OWNER.md
 f312a30a2d0ee09b873d9629542d1e9c6e1dfb28625a1d2c1d36757d0a446aa1  fxsim/docs/product/guide/PITFALLS.md
-bfb10b445c86d8281c9d88fee039d753a47783a14c1bd1e79f298d12931e7d71  fxsim/docs/product/guide/RELEASE.md
+ab3942b4bd6892bd71464783111cd4f7e4d6d706597df0d60a7c026d041ba02d  fxsim/docs/product/guide/RELEASE.md
 f301936eac65251dab0675392d5e154e6d440b54cc5abbbb96c6d8ce05b3d20f  fxsim/scripts/run_ai_bridge.py
-c2d25cf550361b7aa0d9a6354fda79b700c4e243b31d0141358ae398a6a4f76f  fxsim/scripts/run_monitor.py
+38d538d43893a33a24f70d98a50ff0e5039fc2f89ff78c301a0abff67b062a9e  fxsim/scripts/run_monitor.py
 5ad3a3a7d0cbb3d737e292abaf8e63cd98df95a94f2fb9fda1a7a70265e85b70  fxsim/tests/test_ai_bridge.py
 8dbcf8beb48e145405ef636f1df4a2c9b88a9f54772d5e566d43b1dd1be24294  fxsim/tests/test_backed_hold.py
-c1cb78295a7d7e4781e1cb00481596e679c8eff614209f2cec2dcc6ac39485ec  fxsim/tests/test_monitor.py
+0d23d5354b275e607b8d47aa940e8f117731d233f831f93a584e4a48306c4a03  fxsim/tests/test_monitor.py
 
 diff --git a/fxsim/app/bridge.py b/fxsim/app/bridge.py
 index e7489c6..d1426e6 100644
@@ -71,18 +71,18 @@ index e7489c6..d1426e6 100644
  HOLIDAY_EXTRA_H = 24.0
  _SHUT_DAYS = ((12, 25), (1, 1))
 diff --git a/fxsim/app/monitor.py b/fxsim/app/monitor.py
-index 80ef0be..22b98bd 100644
+index 91b1fe8..55ec284 100644
 --- a/fxsim/app/monitor.py
 +++ b/fxsim/app/monitor.py
-@@ -187,6 +187,7 @@ def build_report(*, initial_balance: float, equity_values: list[float],
-                  signal_expired: bool | None = None,
-                  last_decision_age_s: float | None = None,
-                  blocked_on_lock: str | None = None,
+@@ -197,6 +197,7 @@ def build_report(*, initial_balance: float, equity_values: list[float],
+                  mt5_offline: bool = False,
+                  cash_issue: str | None = None,
+                  doubt: dict | None = None,
 +                 long_left_s: float | None = None,
                   daily_gap_h: float = 20.0,
                   kind: str = "fx",
                   segment: dict | None = None) -> dict:
-@@ -341,6 +342,17 @@ def build_report(*, initial_balance: float, equity_values: list[float],
+@@ -397,6 +398,17 @@ def build_report(*, initial_balance: float, equity_values: list[float],
      elif blocked_on_lock is None and brain_signal_age_s is None:
          checks.append({"name": "脳稼働", "flag": YELLOW,
                         "msg": "シグナルファイルが読めず脳の生存を判定できません（共有フォルダを確認）"})
@@ -100,7 +100,7 @@ index 80ef0be..22b98bd 100644
  
      # --- bridge liveness (round-6f): a status file the EA stopped writing,
      #     a missing file, or bars the brain refuses all made 執行一致 read
-@@ -355,7 +367,7 @@ def build_report(*, initial_balance: float, equity_values: list[float],
+@@ -411,7 +423,7 @@ def build_report(*, initial_balance: float, equity_values: list[float],
          bridge_stale = True
          checks.append({"name": "EA稼働", "flag": RED,
                         "msg": f"EAのstatusが{ea_status_age_s / 60:.0f}分前で止まっている：EA停止の疑い → "
@@ -109,7 +109,7 @@ index 80ef0be..22b98bd 100644
                                f"脳のログに CRITICAL clock があれば時計ズレ → `wsl --shutdown`）"})
      elif ea_status_age_s is not None and ea_status_age_s < -300.0:
          checks.append({"name": "時計", "flag": RED,
-@@ -369,7 +381,7 @@ def build_report(*, initial_balance: float, equity_values: list[float],
+@@ -425,7 +437,7 @@ def build_report(*, initial_balance: float, equity_values: list[float],
          bridge_stale = True
          checks.append({"name": "バー本数", "flag": RED,
                         "msg": f"バーが{bars_count}本（{bars_need}本必要）：脳はこのフィードで判断できず盲目→"
@@ -118,7 +118,7 @@ index 80ef0be..22b98bd 100644
                                f"遡る／EAの InpBars≥2500 を確認（docs/AI_TRADER.md）"})
      elif bars_age_h is not None and bars_age_h > (bars_limit_h or MAX_BAR_AGE_H):
          # bars_limit_h: the brain's own limit for THIS feed (longer over a
-@@ -377,7 +389,7 @@ def build_report(*, initial_balance: float, equity_values: list[float],
+@@ -433,7 +445,7 @@ def build_report(*, initial_balance: float, equity_values: list[float],
          bridge_stale = True
          checks.append({"name": "バー鮮度", "flag": RED,
                         "msg": f"バーが{bars_age_h:.0f}時間前で止まっている（>{bars_limit_h or MAX_BAR_AGE_H:.0f}h）：脳はこの"
@@ -127,7 +127,7 @@ index 80ef0be..22b98bd 100644
  
      # --- EA build: every fix that lives in the EA exists only if the chart
      #     runs the build the brain's protocol assumes (round-6). ---
-@@ -437,9 +449,13 @@ def build_report(*, initial_balance: float, equity_values: list[float],
+@@ -493,9 +505,13 @@ def build_report(*, initial_balance: float, equity_values: list[float],
              checks.append({"name": "執行一致", "flag": GREEN,
                             "msg": f"システム判断={last_decision}=建玉（一致）{note}"})
          else:
@@ -252,7 +252,7 @@ index b544b22..e0b41e2 100644
  
  ---
 diff --git a/fxsim/docs/PRODUCT_PROMPT.md b/fxsim/docs/PRODUCT_PROMPT.md
-index 473cfc6..0178216 100644
+index ab3b809..d82caa9 100644
 --- a/fxsim/docs/PRODUCT_PROMPT.md
 +++ b/fxsim/docs/PRODUCT_PROMPT.md
 @@ -73,10 +73,10 @@
@@ -293,91 +293,160 @@ index ad53f4e..5e71260 100644
  
  | - | COVERAGE.md | カバレッジ台帳（component × 不変条件 × 最後に攻撃したパス）。監査のたびに更新 | 🔎 現行 |
 diff --git a/fxsim/docs/product/FOR_OWNER.md b/fxsim/docs/product/FOR_OWNER.md
-index 72a6f77..ed76e09 100644
+index c968124..3e110c4 100644
 --- a/fxsim/docs/product/FOR_OWNER.md
 +++ b/fxsim/docs/product/FOR_OWNER.md
-@@ -4,22 +4,35 @@
+@@ -1,6 +1,6 @@
+ # 所有者の方へ
+ 
+-（2026-12-31 版）
++（2027年1月の更新を入れた日からの版。前の版（2026-12-31）は、もう使わないでください）
  
  この紙で「こちら」は、作業をするAIのことです。「教えてください」は、AIとの会話に書く、という意味です。
- AIは、あなたが書いたときにしか返事ができません。
--**返事がないときは：何も再起動しない、手で売買しない、そのままにする。** 起きうるのは「安全装置が建玉（いま持っているポジション）を決済する」ところまでで、
--損切りの注文は証券会社の側に残っています。
-+**返事がないときは：何も再起動しない、手で売買しない、そのままにする。** 起きうるのは、売買プログラムが止まっている間（最長5日。週末に当たると、月曜の朝まで）、
-+トレンドが終わっても建玉（いま持っているポジション）が残ることと、そのあと安全装置が建玉を決済することまでです。その間も、損切りの注文は証券会社の側に残っています。
+ AIは、あなたが書いたときにしか返事ができません。「建玉」は、いま持っているポジションのことです。
+@@ -10,20 +10,22 @@ AIは、あなたが書いたときにしか返事ができません。「建玉
+ | | どこ | 大丈夫 | 大丈夫でない |
+ |---|---|---|---|
+ | ① | MT5の**右下** | 数字（通信量）が出ている | 言葉が出ている（「回線不通」など。どの言葉でも、つながっていないという意味です）／MT5が閉じている |
+-| ② | チャートの**左上** | `brain OK` で、`more min` の前の数字が**105以上** | 105より小さい／`BRAIN SILENT` と出ている／表示そのものが無い |
++| ② | チャートの**左上** | `brain OK` で、`more min` の前の数字が**7180以上** | 7180より小さい（100〜120 だけは、すぐ下の説明）／`BRAIN SILENT` と出ている／表示そのものが無い |
  
- ## 今日から守ってほしいこと（3つ）
+-例：`pos 0.03 lots | brain OK (heartbeat valid 112 more min)` なら 112 なので、②は大丈夫です。
++例：`pos 0.03 lots | brain OK (heartbeat valid 7192 more min)` なら 7192 なので、②は大丈夫です。
++**100〜120 と出ていたら**、新しく建てた直後です。30分後にもう一度見てください（まだ 100〜120 なら、故障ではありませんが、教えてください）。
++**前の「105以上」は、もう使わないでください**（止まって4日たっていても、105以上と出ます）。更新を取り消して前に戻したときだけは、109〜119が元気な数字です。
+ 
+ **①と②の両方が大丈夫なら、何もしません。**
+-売買プログラムが止まっていても、②には2時間 `brain OK` と出たままです（だから、文字ではなく数字を見ます）。
++売買プログラムが止まっていても、②には5日間 `brain OK` と出たままです（だから、文字ではなく数字を見ます）。
+ MT5がつながっていなくても、②の数字は大きいままのことがあります（だから、①も見ます）。
+ 
+ ### ちがっていたら
+ 
+ 1. MT5 か Docker Desktop が閉じていれば、いつものアイコンから開く。
+ 2. ①がつながっていなければ、MT5にログインする（下の「MT5のログイン」）。**返事を待たずに、気づいたらすぐ。**
+-   ただし、**土曜と 1/1(金) だけは、朝11時を過ぎてから**（早くログインすると、決済されたり、断られたりするためです）。
+-3. 1か2で何かをしたなら、**20分待って**、もう一度①と②を見る。両方大丈夫なら、終わりです。
++   ただし、**土曜だけは、朝11時を過ぎてから**（それまでは証券会社のメンテナンス中で、断られるためです）。
++3. 1か2で何かをしたなら、**25分待って**、もう一度①と②を見る。両方大丈夫なら、終わりです。
+    **はじめから①は大丈夫で、②の数字が小さいか `BRAIN SILENT` なら、待たずに、すぐ4へ。**
+ 4. ①は大丈夫で、②だけがちがうとき（自分で売買を止めているときは、しない）：PowerShell を開いて、次の2行を順に打つ。
+    ```
+@@ -31,10 +33,11 @@ MT5がつながっていなくても、②の数字は大きいままのこと
+    docker compose restart fx
+    ```
+    `Restarting` か `Started` と出れば、命令は通っています（`Restarting` のまま終わって見えても、かまいません）。
+-   20分待って、もう一度①と②を見る。まだちがうなら、くり返さずに5へ。
++   25分待って、もう一度①と②を見る。まだちがうなら、くり返さずに5へ。
+    どちらの言葉も出なければ、まだ何も起きていません。Docker Desktop を開いて、数分待って、もう一度2行を打ってください。それでも出なければ、5へ。
+ 5. それでもちがうとき・②の表示そのものが無いときは、①と②に出ている言葉を、そのまま教えてください。
+-   返事が無くても、ほかの再起動や、手での売買はしないでください（損切りの注文は、証券会社の側に残っています）。
++   返事が無くても、ほかの再起動や、手での売買はしないでください。そのあいだ、守りは証券会社の側の損切りの注文だけです（トレンドが終わっても、決済されません）。
++   5日たつと（週末に当たると、次に相場が開いたとき）、安全装置が建玉を決済します。
+    ①がつながらないときだけは、朝と夜に1回ずつ、ログインを試し直してください。
+ 
+ **建玉が無くなって見えるとき**
+@@ -42,31 +45,27 @@ MT5がつながっていなくても、②の数字は大きいままのこと
+ - ①がつながっているのに `pos 0.00` なら、建玉は決済されています。**手で買い直さないでください。** 上げ相場が続いていれば、
+   売買プログラムが1〜2時間のうちに自分で買い直します。ロットは決め直されるので、前とちがう数字になります。
+   何日も 0.00 のままでも、①と②が大丈夫なら、故障ではありません。
+-- 切れてから1時間半ほどたっていると、**ログインした瞬間に決済されることがあります。** いまの安全装置の動きで、故障ではありません。
+-  それでも、ログインはしてください。つながっていない間は、相場が下げに変わっても決済されず、守りは証券会社の側の損切りの注文だけになるためです。
++- 止まっていたのが5日以内なら、止まっていたことを理由に決済されることはありません（建てた直後と、古い建玉の一部は、今までどおり2時間ほどです）。
++  その間に損切りに当たっていたり、トレンドが終わっていたりすれば、決済されます。正しい動きです。
++- 5日を過ぎていると、**ログインした瞬間に決済されることがあります。** 安全装置の動きで、故障ではありません。それでも、ログインはしてください。
+ 
+-## いつ見るか（年末年始と、そのあと）
++## いつ見るか
+ 
+-相場は 1/1(金) の朝7時前まで動き、1/4(月) の朝7時ごろに再開します。
+-**こちらからは声をかけられません。まず、いちばん上の行を今日のうちに。残りの5つを、スマホのカレンダーに入れてください。**
++**こちらからは声をかけられません。次の2つを、スマホのカレンダーに入れてください（くり返しの予定に）。**
+ 
+ | いつ | 何をするか |
+ |---|---|
+-| **これを読んだ日** | ①と②を見る。そのあと、下の「Windows の更新」の「いま」をする（3分） |
+-| 1/3(日) の夜 | ①と②を見る |
+-| 1/4(月) の朝6時半ごろ | ①と②を見る（相場が開く前の、最後の確認。6時50分までに直せれば、たいてい建玉は残ります） |
+-| 1/4(月) の朝7時5分すぎ | ①と②を見る（相場が開くときに、切れることがあるためです） |
+-| 毎週月曜の朝、起きたら（1/11 から。くり返しの予定に） | ①と②を見る。**7時より前に見たときは、7時5分すぎにもう一度** |
+-| 1/13(水) の夜。寝る3時間前までに始める | Windows の更新を、画面の前で入れる（下の「Windows の更新」。2時間みておく） |
+-
+-- 起きられなければ、起きたらすぐ見てください。
++| 毎週 月・水・金 の夜 | ①と②を見る（10秒）。止まっても、自分からは知らせてくれないためです |
++| 毎月、第2火曜の次の日の水曜の夜。寝る3時間前までに始める | Windows の更新を、画面の前で入れる（下の「Windows の更新」。2時間みておく） |
++
++- 見忘れたら、気づいたときに見てください。
+ - 家をあけるときも、PCはつけたままにしてください（ノートPCなら、電源につないで、ふたを閉じない）。帰ったらすぐ、①と②を見てください。
+ 
+ ## 今日から守ってほしいこと（4つ）
  
  1. **fxsim（売買プログラム）を更新しない。** こちらが「fxsimを更新してください」と言うまで、PCで `git pull` を打たないでください。
-    （作りかけのものがPCに入るのを防ぐためです。Windows の更新は別の話で、下のとおりにお願いします。）
  2. **Windows と MT5 を再起動・終了しない。PCの電源を切らない、スリープさせない。**
--   再起動のあと、MT5は自分ではログインできません。つながらないまま1時間半ほどたつと、つながった瞬間に建玉が決済されます（12/22に、これが起きたと見ています）。
+-   再起動のあと、MT5は自分ではログインできません。つながらないまま1時間半ほどたつと、つながった瞬間に建玉が決済されることがあります（12/22に、これが起きたと見ています）。
 +   再起動のあと、MT5は自分ではログインできません。つながらないあいだは、トレンドの終わりを見張るものがいません（守りは、証券会社の側の損切りの注文だけです）。
-+   止まっていたことを理由に建玉が決済されるのは、5日を過ぎてからです（2027年1月の更新から。建てた直後や、古い建玉の一部は、今までどおり2時間ほどです）。
-    - 例外は1つだけ：Windows Update に「再起動が必要です」と出たとき。下の「画面の前での再起動のしかた」で、月〜木の夜に。
+    - 例外は1つだけ：Windows Update に「再起動が必要です」と出たとき（下の「Windows の更新」）。
     - Docker Desktop が「更新があります」と出しても、押さずにそのままにしてください。
-    - 健康診断と `docker compose ps`・`docker compose logs` は、いつ使っても大丈夫です。
--     `docker compose restart fx`・`docker compose up -d --build`・`docker compose down` は、こちらが頼むまで打たないでください。
-+     `docker compose restart fx`・`docker compose up -d --build`・`docker compose down` は、こちらが頼むまで打たないでください（下の表に書いた1回だけは別です）。
- 3. **デモ口座と、2つ目のMT5は入れない。いま動いているMT5で、別の口座にログインしない。**
-    （売買プログラムが「建玉がなくなった」と勘違いし、元の口座に戻ったときに、本物の建玉を決済してしまうためです。）
+    - `docker compose restart fx` は、上の「ちがっていたら」の4のときだけ。`docker compose up -d --build` と `docker compose down` は、こちらが頼むまで打たないでください。
+@@ -85,11 +84,11 @@ MT5がつながっていなくても、②の数字は大きいままのこと
+    ```
+    `Stopped` と出れば、売買プログラムは止まりました。PCを再起動しても、止まったままです。
+    **`Stopped` と出なければ、まだ動いています。2へ進まず、出た言葉を教えてください**（先に手で決済すると、買い直されます）。
+-2. そのまま2時間ほどたつと、安全装置が建玉を決済します（相場が閉まっている間は、次に開いたとき）。
+-   すぐ決済したいときは、MT5の下の「取引」の欄で、建玉の行の右端の × を押してください。
++2. **建玉があれば、MT5の下の「取引」の欄で、その行の右端の × を押して決済する。**
++   決済しないと、最長5日（週末に当たると、次に相場が開くまで）、損切りの注文だけで持ったままになります。
+ 3. また始めるときは、1と同じ場所で `docker compose up -d fx`。上げ相場が続いていれば、1〜2時間のうちに買い直します。ロットは決め直されます。
  
-+**月・水・金の夜に、10秒だけ、MT5を見てください**（止まっても、自分からは知らせてくれないためです）。
-+見るのは2つです：画面の右下と、チャートの左上の `more min` の前の数字。
-+
-+| 右下 | 左上の数字 | すること |
-+|---|---|---|
-+| 数字（通信量） | **7180以上** | 元気です。何もしません |
-+| 数字（通信量） | 100〜120 | 新しく建てた直後です。30分後にもう一度見てください。まだ100〜120なら、故障ではありませんが、そのまま教えてください |
-+| 数字（通信量） | それ以外（7179以下、`BRAIN SILENT`） | 売買プログラムだけが止まっています。1回だけ `docker compose restart fx` を打ち、25分後にもう一度見てください。7180以上にも100〜120にも戻らなければ、そのまま教えてください |
-+| 回線不通 | どの数字でも | 下の「週末や休みの間にPCが再起動していたら」へ |
-+
-+**前の「105以上」は、もう使わないでください**（止まって4日たっていても、105以上と出ます）。この版を入れる前と、前の版に戻したあとだけは、109〜119が元気な数字です。
-+
+-止めている間、②は `BRAIN SILENT` になります。故障ではありません。**「ちがっていたら」の4は、しないでください（売買がまた始まってしまいます）。**
++止めている間、②の数字は減っていき、5日たつと `BRAIN SILENT` になります。故障ではありません。**「ちがっていたら」の4は、しないでください（売買がまた始まってしまいます）。**
+ 
  ## MT5のログイン（6桁のコード）
  
- OANDAは2026年10月31日から、MT5のログインに、パスワードのほかに**6桁のコード**を求めています
-@@ -71,32 +84,32 @@ OANDAは2026年10月31日から、MT5のログインに、パスワードのほ
- 0. 押す前に、見るだけ。1つでも欠けていたら、再起動せずに、そのまま教えてください。
-    - MT5のパスワードと、コードの出るスマホが手元にある
-    - MT5の右下に数字（通信量）が出ている（「回線不通」ではない）
--   - チャートの左上が `brain OK` で、`more min` の前の数字が105以上
-+   - チャートの左上が `brain OK` で、`more min` の前の数字が7180以上
-    - `pos` のあとの数字を覚えておく（例：`pos 0.03 lots` なら 0.03）
- 1. Windows Update の画面の［今すぐ再起動］を押す。
+@@ -105,12 +104,7 @@ OANDAは2026年10月31日から、MT5のログインに、パスワードのほ
+ 
+ ## Windows の更新
+ 
+-**いま：一時停止の日付を見る。** ［設定］→［Windows Update］に「○月○日まで一時停止」と出ています。**その日付を教えてください。**
+-- **1/15 以降なら**：いまは何もしません。
+-- **1/14 以前か、日付が出ていないなら**：**きょう**、［更新の一時停止］で、いちばん長い期間（最長5週間）を選び直してください（［更新の再開］は押さない。更新が入り始めます）。切れてからでは、止め直せないことがあります。
+-  延ばせなければ、その日付より前の月〜木の夜（12/31 は除く）に、下の「1/13(水) の夜」と同じことをしてください。日付が 1/4 以前か、出ていないなら、1/2(土) の朝11時を過ぎてから、昼間に。
+-
+-**1/13(水) の夜**（無理なら 1/14(木) の夜。寝る3時間前までに始める）：
++**毎月、第2火曜の次の日の水曜の夜**（次は 2/10(水)、その次は 3/10(水)。無理なら木曜の夜。寝る3時間前までに始める）：
+ 0. 先に、下の「画面の前での再起動のしかた」の0をする。そろわなければ、始めない。
+ 1. ［更新の再開］（なければ［更新プログラムのチェック］）を押し、入るものが入り終わるのを待つ。
+ 2. 「再起動が必要です」と出たら、**その夜のうちに**、下の「画面の前での再起動のしかた」。出なければ、再起動は要りません。
+@@ -119,14 +113,13 @@ OANDAは2026年10月31日から、MT5のログインに、パスワードのほ
+ - 「Windows 11 バージョン○○」という大きな更新と、「オプションの更新」は入れないでください。出ていたら、その名前を教えてください。
+ - 寝る2時間前になっても「再起動が必要です」まで進まないときは、その夜はやめます。［更新の一時停止］が押せれば「1週間」を押し、次の月〜木の夜に続きをしてください。
+   翌朝、①と②を見てください。
+-
+-**そのあとは毎月**、第2火曜の次の日の水曜の夜に、同じことをお願いします（次は 2/10(水)、その次は 3/10(水)）。
++- ［設定］→［Windows Update］の「○月○日まで一時停止」の日付が、次の水曜より前になっていたら、［更新の一時停止］で、いちばん長い期間を選び直してください（［更新の再開］は押さない）。
+ 
+ **ほかの日に「再起動が必要です」と出たら**（放っておくと、夜中に Windows が自分で再起動します）：
+-- **月〜木（12/31 を除く）**：その日の夜のうちに、下の「画面の前での再起動のしかた」で済ませる。
+-- **金・土・日と、12/31〜1/3**：まず、「再起動のスケジュール」で、次の月〜木の夜の、画面の前にいられる時刻に変える。その時刻より前に、自分で下の手順をする。変えられないときは：
+-  - **ふつうの金曜と 12/31**：押さずにそのままにして、次の日の朝11時を過ぎてから①と②を見る。
+-  - **土・日と、1/1〜1/3**：朝11時を過ぎていれば、夜でも、気づいたときに、下の手順で自分で再起動する。
++- **月〜木**：その日の夜のうちに、下の「画面の前での再起動のしかた」で済ませる。
++- **金・土・日と、年末年始の休み**：まず、「再起動のスケジュール」で、次の月〜木の夜の、画面の前にいられる時刻に変える。その時刻より前に、自分で下の手順をする。変えられないときは：
++  - **金曜と、休みの前の日**：押さずにそのままにして、次の日の朝11時を過ぎてから①と②を見る。
++  - **土・日と、休みの間**：朝11時を過ぎていれば、夜でも、気づいたときに、下の手順で自分で再起動する。
+ 
+ ### 画面の前での再起動のしかた
+ 
+@@ -137,8 +130,8 @@ OANDAは2026年10月31日から、MT5のログインに、パスワードのほ
+    - 直らないとき・そろわないときは、再起動せずに、そのまま教えてください。
+ 1. **時刻をメモして**、Windows Update の画面の［今すぐ再起動］を押す。
  2. サインインして、MT5 と Docker Desktop が自分で開くのを数分待つ。開かなければ、いつものアイコンから開く。
--3. MT5にログインする（上の「MT5のログイン」）。**再起動してから1時間以内に。**
--4. 再起動してから**20分以上**たったら、MT5の右下とチャートの左上を**両方**見る。3つそろったら、終わりです。
-+3. MT5にログインする（上の「MT5のログイン」）。**その夜のうちに。**
-+4. 再起動してから**25分以上**たったら、MT5の右下とチャートの左上を**両方**見る。3つそろったら、終わりです。
-    - 右下に数字が出ている
-    - `pos` のあとの数字が、押す前と同じ
--   - `brain OK` で、`more min` の前の数字が105以上
-+   - `brain OK` で、`more min` の前の数字が7180以上
-    右下がつながっていないうちは、左上が `brain OK` でも**終わりではありません**。3に戻ってください。
- 5. 40分たってもそろわないときは、何も再起動せず、MT5の右下・チャートの左上・健康診断の言葉を、そのまま教えてください。
-    健康診断が「〜を再起動」「アルゴ取引をON」と言ってきても、その場では従わないでください（この場面では、原因を取り違えることが分かっています）。
-    建玉が決済されていても、手で買い直さないでください。
- 
--※ `brain OK` の数字は、売買プログラムが10分ごとに「あと120分は有効」と書き直す合図の、残り時間です。元気なら109〜119の間を行き来します。
--止まっていても、2時間は `brain OK` と出たままです。**文字ではなく、数字を見てください。**
-+※ `brain OK` の数字は、売買プログラムが10分ごとに「あと7200分（5日）は有効」と書き直す合図の、残り時間です。元気なら7189〜7199の間を行き来します
-+（新しく建ててから20分ほどだけは100台です）。止まっていても、5日は `brain OK` と出たままです。**文字ではなく、数字を見てください。**
- 
- ### 週末や休みの間にPCが再起動していたら（平日に気づいたときも同じです）
- 
--MT5が閉じている／右下が「回線不通」／左上が `BRAIN SILENT` か、数字が105より小さい、のどれかなら、これです。
-+MT5が閉じている／右下が「回線不通」／左上が `BRAIN SILENT` か、数字が7180より小さい、のどれかなら、これです。
- 
- 1. あわてて何も再起動しない。手で決済も買い直しもしない。
- 2. サインインして、MT5 と Docker Desktop が閉じていれば、いつものアイコンから開く。右下が「回線不通」なら、**気づいたらすぐ**ログインする（上の「MT5のログイン」）。
--   - 相場が開くのは、月曜の朝7時ごろです（3月中旬〜11月上旬は6時ごろ）。その15分以上前にログインできれば、たいてい建玉は残ります。
--   - 間に合わなくても、ログインはしてください。つながった瞬間に建玉が決済されることがありますが、故障ではなく、いまの安全装置の動きです。
--3. 20分待って、上の「画面の前での再起動のしかた」の4と同じ所を見る。
-+   - 止まっていたのが5日以内なら、止まっていたことを理由に決済されることはありません。その間に損切りに当たっていたり、トレンドが終わっていたりすれば、決済されます（正しい動きです）。
-+   - 5日を超えていると、つながった瞬間に建玉が決済されることがあります。故障ではなく、安全装置の動きです。
-+3. 25分待って、上の「画面の前での再起動のしかた」の4と同じ所を見る。
-    `pos` のあとが 0.00 なら、建玉は決済されています。買い直さず、売買プログラムの次の判断を待ってください。
- 4. 数字が小さいまま・`BRAIN SILENT` のままなら、何も再起動せず、画面に出ている言葉をそのまま教えてください。
+-3. MT5にログインする。**ボタンを押してから1時間以内に。** 1時間半を過ぎると、つながった瞬間に建玉が決済されることがあります（過ぎてしまっても、ログインはしてください）。
+-4. ログインから**20分**たったら、①と②を見る。両方大丈夫で、`pos` のあとの数字が押す前と同じなら、終わりです。
++3. MT5にログインする。**その夜のうちに。**
++4. ログインから**25分**たったら、①と②を見る。両方大丈夫で、`pos` のあとの数字が押す前と同じなら、終わりです。
+ 5. そうでなければ、上の「ちがっていたら」へ。②の数字だけが小さいなら、待たずに、その4をしてください。
+    健康診断が「〜を再起動」「アルゴ取引をON」と言ってきても、「ちがっていたら」のほうに従ってください。
  
 diff --git a/fxsim/docs/product/guide/BAR_SPEC.md b/fxsim/docs/product/guide/BAR_SPEC.md
 index ada2dcc..ead090f 100644
@@ -405,7 +474,7 @@ index ada2dcc..ead090f 100644
    （古いDBを戻すと、古いFLATが復元されて健全な建玉が決済されうる）。脳とEAの、動作を確かめた組み合わせの一覧を1ファイルで持ち、それより古い版へは戻さない。
    1つ前のイメージを変わらない名前で残す。リリースごとに、版Nが書いたDBを版N−1が同じ状態（intent・stop・seq）に復元できることをテストし、
 diff --git a/fxsim/docs/product/guide/EA.md b/fxsim/docs/product/guide/EA.md
-index 0c118c1..7e01dc5 100644
+index 6e794ee..763acd0 100644
 --- a/fxsim/docs/product/guide/EA.md
 +++ b/fxsim/docs/product/guide/EA.md
 @@ -82,7 +82,7 @@ EAの新しい挙動（上限、認証、ログイン状態の報告、再ログ
@@ -415,10 +484,10 @@ index 0c118c1..7e01dc5 100644
 -   始める前に、心拍が新しいこと（チャートの `brain OK` の数字が105以上）、MT5の右下が「回線不通」でないこと、MT5の更新の案内が出ていないこと（出ていたら延期）を見る。
 +   始める前に、心拍が新しいこと（チャートの `brain OK` の数字が7180以上）、MT5の右下が「回線不通」でないこと、MT5の更新の案内が出ていないこと（出ていたら延期）を見る。
  2b. 途中でMT5が閉じた・固まった場合：すぐに起動し直し、右下の表示を見る。つながれば、旧版のEAがチャートに付いていることを確かめて、その日は中止する。
-    「回線不通」のままなら、`FOR_OWNER.md` の「週末や休みの間にPCが再起動していたら」の手順に移る。週末のMT5の再起動は R6(e) が禁じている形であり、
+    「回線不通」のままなら、`FOR_OWNER.md` の「ちがっていたら」の手順に移る。週末のMT5の再起動は R6(e) が禁じている形であり、
     この付け替えの中で起きうる最悪の場合である、と所有者に先に伝える。
 diff --git a/fxsim/docs/product/guide/OWNER.md b/fxsim/docs/product/guide/OWNER.md
-index 2b39d4a..56a1e12 100644
+index 845bf6d..0e1c2c4 100644
 --- a/fxsim/docs/product/guide/OWNER.md
 +++ b/fxsim/docs/product/guide/OWNER.md
 @@ -15,9 +15,9 @@
@@ -434,7 +503,24 @@ index 2b39d4a..56a1e12 100644
    総合判定は、健全でも最初の60日は🟡である。
  - 外部のサービスを勧めるときは、名前を記憶から挙げない。選ぶ基準（無料の範囲、日本のスマホで使える、残高などの金額がPCの外に出ない、新しく作るアカウントの数）を示し、
    いまの規約と料金を確かめてから名前を出す。
-@@ -185,9 +185,9 @@
+@@ -155,12 +155,12 @@
+   （相場が閉まっている間はEAの決済は通らず、開場の前に心拍が戻れば何も起きない。11/16の記録）。これは R6(e) の「週末には行わない」の、ただ1つの例外であり、自分の都合で選ぶ再起動には使わない。
+ - 「MT5の自動ログインを試す」ための再起動は頼まない。「パスワードを保存」の確かめは、見るだけで行う。
+ - 「再起動していたら」の手順に、MT5のアルゴ取引を一時的に切る操作（EAが決済できなくなる）を足すのは、デモの端末で確かめてから。戻し忘れると以後の売買が実行されない。
+-- **「休みの間は止めておきたい」と言われたら**、`FOR_OWNER.md` の「売買を止めておきたいとき」を渡す（`docker compose stop fx` → 2時間ほどで安全装置が決済 → `docker compose up -d fx` で再開）。
++- **「休みの間は止めておきたい」と言われたら**、`FOR_OWNER.md` の「売買を止めておきたいとき」を渡す（`docker compose stop fx` → **手で決済** → `docker compose up -d fx` で再開）。決済しないと、損切りの注文だけで最長5日（週末に当たると約8日）持ったままになる。
+   2026-12-31に、本番の売買プログラムを仮の時計とEAの模型につないで確かめた：止めたあとは、PCを再起動しても買い直さない。止めずに手で決済すると、約1時間で買い直す。
+   再開は、上げ相場なら約1時間で建つ（大きさは決め直し）。Docker と MT5 の実物では動かしていない。止めている間に `docker compose restart fx` を打つと、売買が始まってしまう。
+-- **②だけが悪いとき（MT5はつながっているのに、`brain OK` の数字が105より小さいか `BRAIN SILENT`）**は、返事を待たずに `docker compose restart fx` を1回だけ打ってよい、と `FOR_OWNER.md` に書いてある。
+-  2026-12-31に、同じ模型で確かめた：売買プログラムが止まっていたときは、期限が切れる前（平日で約1時間50分、休場をはさむときは開場の前）に打てば建玉が残る。
+-  何も悪くないとき・MT5がつながっていないときに打っても、害は無かった。待ってから打つと間に合わないので、「まず20分待つ」は、ログインか起動をしたあとだけに付ける。
++- **②だけが悪いとき（MT5はつながっているのに、`brain OK` の数字が7180より小さいか `BRAIN SILENT`。100〜120は建てた直後なので別）**は、返事を待たずに `docker compose restart fx` を1回だけ打ってよい、と `FOR_OWNER.md` に書いてある。
++  この版の売買プログラムを同じ模型につないで確かめた：止まっていた時間が1〜119時間なら建玉は残り、121時間では決済された（建てた直後と、古い建玉の一部だけは約2時間）。
++  何も悪くないとき・MT5がつながっていないときに打っても、害は無かった。止まっているあいだはトレンドの終わりを見張るものがいないので、早く打つ。「25分待つ」は、ログインか起動をしたあとだけに付ける。
+   命令が通った印は `Restarting` か `Started`。実物の Compose（5.8.1）を仮のエンジンにつないで試すと、端末の画面は `Restarting` のまま終わった。`stop` は `Stopped` と出た（Windows では未確認）。
+ - **通知（M2）ができるまでの当座の備え**：コードを変えずに済む方法として、MT5に元からある「売買が成立したら、スマホのMT5アプリに知らせる」設定を調べる。
+   MT5の再起動が要らないことと、何がPCの外に出るかを確かめたうえで、次の文面で選んでもらう。確かめられなければ、勧めない。
+@@ -189,9 +189,9 @@
  「MT5が長く止まっていて、つながり直したときの動きを決めてください。
  A（おすすめ）証券会社の側に損切りの注文が残っていると確かめられたら、売買プログラムの次の確認（10分以内）を待ってから決める。待つ間に相場が逆に動いても、
  損は損切りの位置までです（いまの建玉なら最大で約○円。休み明けに値段が飛んで始まったときは、それより大きくなりえます）。
@@ -477,7 +563,7 @@ index 91259bf..b8730f1 100644
  - こちらからは声をかけられない。「連絡してください」で終わる手順は、返事が来ない場面（利用枠が切れている、月曜の朝6時40分）で所有者を立ち往生させる。返事がないときの既定を書く。
  - 日付の計算は、コードと同じだけ間違える。「平日」は金曜を含む。「月〜木」は休場の前夜（12/24・12/31）を含む。一時停止の期限は、次の月例の更新の日に重なる。機械で検算する。
 diff --git a/fxsim/docs/product/guide/RELEASE.md b/fxsim/docs/product/guide/RELEASE.md
-index 98bf747..2c400cd 100644
+index 86fb34f..39bdb43 100644
 --- a/fxsim/docs/product/guide/RELEASE.md
 +++ b/fxsim/docs/product/guide/RELEASE.md
 @@ -115,7 +115,11 @@ M4より前に本番へ届けるもの（M1・M2・前倒しの項目）は、
@@ -908,10 +994,10 @@ index 350c6a1..89c5a38 100644
              else:
                  lock_fail = 0
 diff --git a/fxsim/scripts/run_monitor.py b/fxsim/scripts/run_monitor.py
-index f848555..285c68d 100644
+index 1e86641..24c216d 100644
 --- a/fxsim/scripts/run_monitor.py
 +++ b/fxsim/scripts/run_monitor.py
-@@ -210,13 +210,16 @@ def _brain_liveness() -> dict:
+@@ -211,13 +211,16 @@ def _brain_liveness() -> dict:
      writes. Nothing read this before round-7 — the only brain signal was the
      age of the newest DB row, and a brain wedged before the resident loop
      writes no rows at all, so a 68-hour outage looked like a quiet market."""
@@ -930,17 +1016,17 @@ index f848555..285c68d 100644
      except OSError:
          pass
      return out
-@@ -341,7 +344,7 @@ def main() -> None:
+@@ -349,7 +352,7 @@ def main() -> None:
      trend_basis = live_pos = None
      _bars = []
-     liveness = {"missing": False, "age_s": None, "legacy": False}
+     liveness = {"missing": False, "age_s": None, "legacy": False, "offline": False}
 -    brain = {"signal_age_s": None, "expired": None}
 +    brain = {"signal_age_s": None, "expired": None, "long_left_s": None}
      bars_age = bars_count = bars_need = bars_limit = None
      if args.kind == "fx":
          cfg = Settings(granularity=args.granularity, trend_sma=args.sma)
-@@ -365,6 +368,7 @@ def main() -> None:
-         bars_limit_h=bars_limit,
+@@ -376,6 +379,7 @@ def main() -> None:
+             rid, [{**e, "equity": v} for e, v in zip(equity, cash["doubt"])])} if cash and cash["doubt"] else None,
          brain_signal_age_s=brain["signal_age_s"], signal_expired=brain["expired"],
          last_decision_age_s=_last_decision_age_s(rid), blocked_on_lock=_blocked_on_lock(rid),
 +        long_left_s=brain.get("long_left_s"),
@@ -1692,7 +1778,7 @@ index 0000000..b054953
 +    w.brain(20.0)
 +    assert executed and all(executed)
 diff --git a/fxsim/tests/test_monitor.py b/fxsim/tests/test_monitor.py
-index 9ae04f3..88ef46c 100644
+index fb16c2d..06f5431 100644
 --- a/fxsim/tests/test_monitor.py
 +++ b/fxsim/tests/test_monitor.py
 @@ -1,4 +1,5 @@
@@ -1701,8 +1787,8 @@ index 9ae04f3..88ef46c 100644
  
  from app import monitor
  from app.monitor import GREEN, RED, YELLOW
-@@ -216,6 +217,50 @@ def test_health_check_judges_a_christmas_closure_by_the_brains_rule(monkeypatch)
-     assert seen["trend_basis"] == "LONG"
+@@ -303,6 +304,50 @@ def test_health_check_judges_a_christmas_closure_by_the_brains_rule(monkeypatch)
+     assert seen["kind"] == "stocks" and seen["mt5_offline"] is False      # stocks have no MT5
  
  
 +def test_nobody_watching_a_long_is_named_with_the_time_left():
