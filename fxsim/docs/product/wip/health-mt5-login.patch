@@ -1,9 +1,9 @@
 作りかけのパッチ：MT5がログインしていないことを、健康診断とスマホの画面が名指しする
 
-状態：書きかけ。独立の点検（1人）の指摘を直した版。もう1つの点検（別の担当）がこれから。
-当てる先：24101ee（下のファイルがこのコミットと同じなら、それより後の先頭でもよい）
-分類：③（表示だけ。脳とEAのファイルは変えない。入金の条件の数え直しも無い）。r11 のパッチとは別のリリースで、**r11 より先に出す**
-（r11 は、これと deposits-not-profit.patch を当てた後の形に作り直す。いまの r11 のファイルは、この後では当たらない）。
+状態：2回目の点検の指摘を直した版。3回目の点検はこれから
+当てる先：3299bf4（下のファイルがこのコミットと同じなら、それより後の先頭でもよい）
+分類：③（表示だけ。脳とEAのファイルは変えない。入金の条件の数え直しも無い）。3つのパッチのうち、これをいちばん先に出す
+（deposits-not-profit.patch と r11-2027-01-hold.patch は、これを当てた後に、この順で当たる形に作ってある）。
 
 変わる表示：
 - 2026-12-22 は、MT5が20時間ログアウトしたままだったのに、健康診断は「脳の再起動」を案内した。直るのはログインだけである。
@@ -11,10 +11,11 @@
   合図の期限が切れているときは、「つながった直後にEAが決済することがある（故障ではない。手で買い直さない）」も書く。
   「稼働鮮度」「脳稼働」「執行一致」の行は、ログイン待ちなら、まちがった直し方（脳の再起動・アルゴ取引）を書かない。
   最後の判断がFLATで心拍が古いときは、脳が本当に止まっている（FLATなら、ログアウト中でも心拍は続く）ので、今までどおりの直し方を書く。
+- MT5が閉じている、またはEAの行が止まっているときも、同じ2つの行は、脳の再起動でなく「先に下の「EA稼働」を直す」と書く。
 - 心拍が古いときの直し方に、「MT5にログインし直した直後なら、30分待ってからもう一度」を足す。
-- スマホの画面も同じことを先頭に出す。口座が見えないあいだの「ポジション」は、「なし（待機）」でなく「不明（MT5から見えない）」。
+- スマホの画面も、ログインしていないことを先頭に出す。口座が見えないあいだの「ポジション」は、「なし（待機）」でなく「不明（MT5から見えない）」。
 - diagnose_live は、ログアウト中の残高0円を「0円になったのではありません」と書く。
-- EAの行が止まっている、または読めないときは、何も変わらない（MT5そのものが止まっている）。
+- .gitignore の2行は、次に出す「入出金の控え」のファイル（写しも含む）を Git に入れないためのもの。先に入れるのは、控えを作った後にその更新だけを取り消しても、金額が Git に入りうる状態にならないようにするため。
 
 確かめていないこと：
 - ログアウト中の状態ファイルに、本当に純資産0・建玉0が書かれるか（11/16と12/22の脳のログの形とは合う）。違っていた場合は、この行が出ないだけで、今と同じ表示になる。
@@ -23,17 +24,42 @@
 適用：git pull の後、健康診断はその場で新しくなる。画面は docker compose restart dashboard。脳（fx）は再起動しない。
 
 当てた後の SHA-256：
-43beb005c731694628d84e47a01ef615ceda513b421a936844a5911d1afa5b0b  fxsim/app/monitor.py
+64fed4c9a9ef2bca2f4fc0975c418096c9479bd569cbc3596b996a332ef93a75  .gitignore
+bdb7384137fa1d6114a36c3b63e87b108aa26c4c5edc83777c276be19d770d03  fxsim/.gitignore
+b3e29a2bffce1e81692f3c38374f8370cc3e845cb87300167d03d9e973ac40b6  fxsim/app/monitor.py
 b4328484e0df18c74171a5c9a3341b11039a01595e6a6c6cf2818d083c73fe1e  fxsim/app/server.py
 ff5cf297ee536b28b4972c6a06d663d6c58ff611e5d180f5a50dd43d6389b98b  fxsim/app/static/live.html
 131cbd7493812bcb4a8d8ecf638bee6e7be50c3ca68f8cfd0e1d16175d36ada7  fxsim/scripts/diagnose_live.py
 d615b856c1ee405f50c572fd7f50be73b252bd3d9527c4b6a367636197be5959  fxsim/scripts/run_monitor.py
 88654db3c11e7261f73e06473702324dde9f895a902af8158eedcd2b6cb68550  fxsim/tests/test_dashboard_auth.py
 c7679413b133a98dc866f657e5d3cfb7ab5a3ac03df68fde2a5605a6f21c5f5f  fxsim/tests/test_diagnose_live.py
-3d9f90aae76e986cb91c35d49bfd653e15acdb3755235e2c4630212e1e5dac35  fxsim/tests/test_monitor.py
+32d33e569b6ebb3ceed3d73203e4f9d4c1f88cf8999af8d5e1a5eebc0d171183  fxsim/tests/test_monitor.py
 
+diff --git a/.gitignore b/.gitignore
+index 9db2664..c163a79 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -12,5 +12,6 @@ package-lock.json
+ # data & secrets
+ fxsim/data/*.db
+ fxsim/data/*.db-journal
++fxsim/data/*cashflows*
+ .env
+ *.log
+diff --git a/fxsim/.gitignore b/fxsim/.gitignore
+index 839ae70..8c2ab98 100644
+--- a/fxsim/.gitignore
++++ b/fxsim/.gitignore
+@@ -6,6 +6,7 @@ node_modules/
+ package-lock.json
+ data/*.db
+ data/*.db-journal
++data/*cashflows*
+ data/*.png
+ .env
+ .pytest_cache/
 diff --git a/fxsim/app/monitor.py b/fxsim/app/monitor.py
-index 80ef0be..ae66b26 100644
+index 80ef0be..5a23715 100644
 --- a/fxsim/app/monitor.py
 +++ b/fxsim/app/monitor.py
 @@ -170,6 +170,13 @@ def count_position_changes(actions: list[str]) -> int:
@@ -58,7 +84,7 @@ index 80ef0be..ae66b26 100644
                   daily_gap_h: float = 20.0,
                   kind: str = "fx",
                   segment: dict | None = None) -> dict:
-@@ -300,8 +308,30 @@ def build_report(*, initial_balance: float, equity_values: list[float],
+@@ -300,8 +308,36 @@ def build_report(*, initial_balance: float, equity_values: list[float],
      stale_red_d = max(1.0, daily_gap_h * 1.5 / 24.0)     # 1.5 decision cycles
      hb_fresh = (brain_signal_age_s is not None and not blocked_on_lock
                  and brain_signal_age_s <= BRAIN_SIGNAL_STALE_S)
@@ -70,9 +96,12 @@ index 80ef0be..ae66b26 100644
 +    # Over a FLAT a living brain keeps its heartbeat fresh while logged out, so
 +    # an old one there is a dead brain (`login_wait` is False) and keeps its own
 +    # remedy; over a LONG the two cannot be told apart, and the text says so.
-+    mt5_offline = mt5_offline and not status_missing and not (
-+        ea_status_age_s is not None and ea_status_age_s > EA_STATUS_STALE_S)
-+    login_wait = mt5_offline and (hb_fresh or not (actions and actions[-1].upper() == "FLAT"))
++    # The same holds one step earlier, when MT5 is closed or the EA has stopped.
++    ea_down = status_missing or (ea_status_age_s is not None and ea_status_age_s > EA_STATUS_STALE_S)
++    mt5_offline = mt5_offline and not ea_down
++    maybe_alive = hb_fresh or not (actions and actions[-1].upper() == "FLAT")
++    login_wait = mt5_offline and maybe_alive
++    ea_wait = ea_down and maybe_alive
 +    if mt5_offline:
 +        checks.insert(0, {"name": "MT5ログイン", "flag": RED,
 +                          "msg": "MT5が証券会社にログインしていません（残高も建玉も見えない状態）→ MT5の"
@@ -83,14 +112,17 @@ index 80ef0be..ae66b26 100644
 +                                    "（故障ではない。手で買い直さない）" if signal_expired else "")})
      freshness = None
 -    if staleness_days is not None and staleness_days > stale_red_d and hb_fresh:
-+    if login_wait and staleness_days is not None and staleness_days > daily_gap_h / 24.0:
++    if ((login_wait or (ea_wait and not hb_fresh))
++            and staleness_days is not None and staleness_days > daily_gap_h / 24.0):
 +        checks.append({"name": "稼働鮮度", "flag": RED if staleness_days > stale_red_d else YELLOW,
-+                       "msg": f"最終更新が{staleness_days:.1f}日前：MT5のログインを待っている状態"})
++                       "msg": f"最終更新が{staleness_days:.1f}日前："
++                              + ("MT5のログインを待っている状態" if login_wait else
++                                 "MT5かEAが止まっている。先に下の「EA稼働」を直す")})
 +    elif staleness_days is not None and staleness_days > stale_red_d and hb_fresh:
          # Alive but not deciding (waiting for the EA to execute a FLAT, or
          # blind on a frozen EA). A restart changes neither — the old text sent
          # the owner to restart a healthy brain while the EA ignored its FLAT
-@@ -312,7 +342,8 @@ def build_report(*, initial_balance: float, equity_values: list[float],
+@@ -312,7 +348,8 @@ def build_report(*, initial_balance: float, equity_values: list[float],
      elif staleness_days is not None and staleness_days > stale_red_d:
          checks.append({"name": "稼働鮮度", "flag": RED,
                         "msg": f"最終更新が{staleness_days:.1f}日前：脳（fxコンテナ）が停止している疑い → "
@@ -100,25 +132,25 @@ index 80ef0be..ae66b26 100644
      elif staleness_days is not None and staleness_days > daily_gap_h / 24.0:
          checks.append({"name": "稼働鮮度", "flag": YELLOW,
                         "msg": f"最終更新が{staleness_days:.1f}日前（週末以外なら run_ai_bridge の稼働を確認）"})
-@@ -331,10 +362,14 @@ def build_report(*, initial_balance: float, equity_values: list[float],
+@@ -331,10 +368,14 @@ def build_report(*, initial_balance: float, equity_values: list[float],
                                f"`docker compose restart fx`"})
      elif brain_signal_age_s is not None and brain_signal_age_s > BRAIN_SIGNAL_STALE_S:
          brain_dead = True
-+        remedy = ("：先にMT5のログイン（脳が動いていれば、そのあと20分ほどで戻る。"
-+                  "30分たっても🔴なら、脳も止まっている）"
-+                  if login_wait else
-+                  f"（>{BRAIN_SIGNAL_STALE_S / 60:.0f}分）→ `docker compose logs fx` を"
++        remedy = ("：先に" + ("MT5のログイン" if login_wait else "下の「EA稼働」を直す")
++                  + "（脳が動いていれば、そのあと20分ほどで戻る。30分たっても🔴なら、脳も止まっている）"
++                  if login_wait or ea_wait else
++                  f" （>{BRAIN_SIGNAL_STALE_S / 60:.0f}分）→ `docker compose logs fx` を"
 +                  f"確認し `docker compose restart fx`"
 +                  + ("" if mt5_offline else "（MT5にログインし直した直後なら、30分待ってからもう一度）"))
          checks.append({"name": "脳稼働", "flag": RED,
 -                       "msg": f"脳の心拍が{brain_signal_age_s / 60:.0f}分前で止まっています "
 -                              f"（>{BRAIN_SIGNAL_STALE_S / 60:.0f}分）→ `docker compose logs fx` を"
 -                              f"確認し `docker compose restart fx`"})
-+                       "msg": f"脳の心拍が{brain_signal_age_s / 60:.0f}分前で止まっています {remedy}"})
++                       "msg": f"脳の心拍が{brain_signal_age_s / 60:.0f}分前で止まっています{remedy}"})
      elif brain_signal_age_s is not None:
          checks.append({"name": "脳稼働", "flag": GREEN,
                         "msg": f"心拍 {brain_signal_age_s:.0f}秒前"})
-@@ -410,11 +445,11 @@ def build_report(*, initial_balance: float, equity_values: list[float],
+@@ -410,11 +451,11 @@ def build_report(*, initial_balance: float, equity_values: list[float],
          else:
              why = "判断を見送っている。他の🔴と `docker compose logs --tail 50 fx` で理由を確認"
          freshness["msg"] = head + why + "（脳の再起動では直らない）"
@@ -292,10 +324,10 @@ index 750641f..7b2091e 100644
      with D._connect_ro(synth_db) as conn:
          n = conn.execute("SELECT COUNT(*) FROM signals").fetchone()[0]
 diff --git a/fxsim/tests/test_monitor.py b/fxsim/tests/test_monitor.py
-index 9ae04f3..d47fc69 100644
+index 9ae04f3..cc4cee4 100644
 --- a/fxsim/tests/test_monitor.py
 +++ b/fxsim/tests/test_monitor.py
-@@ -138,6 +138,87 @@ def test_frozen_status_never_yields_a_green_execution_match():
+@@ -138,6 +138,105 @@ def test_frozen_status_never_yields_a_green_execution_match():
      assert r["worst"] == monitor.RED
  
  
@@ -365,6 +397,24 @@ index 9ae04f3..d47fc69 100644
 +    assert b == _report(**dead, status_missing=True)
 +
 +
++def test_a_closed_mt5_is_named_before_the_brain():
++    """MT5 closed, or the EA off the chart: the brain is blind and silent because
++    of that. The first red line used to send the owner to restart the brain."""
++    kw = dict(live_position="LONG", trend_basis="LONG", brain_signal_age_s=7200.0)
++    for down in (dict(ea_status_age_s=3 * 3600.0), dict(status_missing=True)):
++        for days, flag in ((0.5, None), (1.0, monitor.YELLOW), (2.0, monitor.RED)):
++            c = _flags(_report(actions=["LONG"], **kw, **down, staleness_days=days))
++            assert c.get("稼働鮮度", {}).get("flag") == flag
++            for name in ("稼働鮮度", "脳稼働"):
++                assert name not in c or ("「EA稼働」" in c[name]["msg"] and "docker" not in c[name]["msg"])
++            assert c["脳稼働"]["flag"] == c["EA稼働"]["flag"] == monitor.RED
++            assert "止まっています：先に" in c["脳稼働"]["msg"]
++        # Over a FLAT a living brain keeps its heartbeat: an old one there is a dead brain.
++        c = _flags(_report(actions=["LONG", "FLAT"], **dict(kw, live_position="FLAT"), **down, staleness_days=2.0))
++        assert "docker compose restart fx" in c["脳稼働"]["msg"]
++        assert "docker compose up -d fx" in c["稼働鮮度"]["msg"]
++
++
 +def test_a_logged_out_terminal_is_recognised_from_the_status_file(tmp_path, monkeypatch):
 +    import time
 +    from scripts import run_monitor as M
@@ -383,7 +433,7 @@ index 9ae04f3..d47fc69 100644
  def test_missing_status_is_red_not_silent():
      r = _report(actions=["LONG"], live_position=None, status_missing=True)
      assert any(c["name"] == "EA稼働" and c["flag"] == monitor.RED for c in r["checks"])
-@@ -202,7 +283,7 @@ def test_health_check_judges_a_christmas_closure_by_the_brains_rule(monkeypatch)
+@@ -202,7 +301,7 @@ def test_health_check_judges_a_christmas_closure_by_the_brains_rule(monkeypatch)
          {"time": "2026-06-18T00:00:00+00:00", "equity": 300_000.0},
          {"time": "2026-12-27T22:00:00+00:00", "equity": 280_000.0}])
      for name, val in (("_actions", ["LONG"]), ("_live_position", "LONG"),
@@ -392,7 +442,7 @@ index 9ae04f3..d47fc69 100644
                        ("_brain_liveness", {"signal_age_s": 60.0, "expired": False}),
                        ("_last_ai_binding", None), ("_ea_build", "r6e-status"),
                        ("_last_decision_age_s", 3600.0), ("_blocked_on_lock", None),
-@@ -213,7 +294,12 @@ def test_health_check_judges_a_christmas_closure_by_the_brains_rule(monkeypatch)
+@@ -213,7 +312,12 @@ def test_health_check_judges_a_christmas_closure_by_the_brains_rule(monkeypatch)
      with __import__("pytest").raises(_Captured):
          M.main()
      assert seen["bars_limit_h"] == 99.0 and round(seen["bars_age_h"]) == 77
@@ -405,7 +455,7 @@ index 9ae04f3..d47fc69 100644
  
  
  def test_clock_skew_is_named():
-@@ -651,7 +737,7 @@ def test_health_check_prints_the_held_size_and_its_real_multiple(monkeypatch, ca
+@@ -651,7 +755,7 @@ def test_health_check_prints_the_held_size_and_its_real_multiple(monkeypatch, ca
      monkeypatch.setattr(M, "_current_entry", lambda rid: {
          "time": "2026-11-10T17:00:00+00:00", "eff_leverage": 1.08, "lots": 0.01})
      for name, val in (("_actions", ["LONG"]),
